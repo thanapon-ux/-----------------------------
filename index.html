@@ -1840,6 +1840,17 @@
             const searchInput = document.getElementById('hubSearchInput');
             const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
+            const filteredGames = GAME_CATALOG.filter(game => {
+                const matchGrade = (currentGradeFilter === 'all') || (game.grade === currentGradeFilter);
+                const matchKeyword = !keyword ||
+                    (game.title && game.title.toLowerCase().includes(keyword)) ||
+                    (game.subject && game.subject.toLowerCase().includes(keyword)) ||
+                    (game.code && game.code.toLowerCase().includes(keyword)) ||
+                    (game.description && game.description.toLowerCase().includes(keyword)) ||
+                    (game.grade && game.grade.toLowerCase().includes(keyword));
+                return matchGrade && matchKeyword;
+            });
+
             let totalExternalStars = 0;
             GAME_CATALOG.forEach(g => {
                 if (g.path && g.status === 'ready') {
