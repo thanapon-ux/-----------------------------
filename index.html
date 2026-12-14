@@ -2484,6 +2484,9 @@
                 loadForceLevel(forceLevelIdx + 1);
             } else {
                 loadForceLevel(0);
+            }
+        }
+
         function setDifficultyFilter(filter) {
             currentFilter = filter;
             document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -2922,6 +2925,11 @@
             } else {
                 loadLevel(0);
             }
+        }
+
+        function initApp() {
+            loadSavedProgress();
+            renderHubCatalog();
         }
 
         window.onload = function() {
