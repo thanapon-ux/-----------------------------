@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ปฏิบัติการกล้องจุลทรรศน์ (ม.1) - ศูนย์รวมเกมวิทยาศาสตร์</title>
+    <!-- โหลด Tailwind CSS และ Google Fonts (Prompt / Sarabun) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f0f9ff;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overscroll-behavior-y: contain;
+        }
+        h1, h2, h3, .font-prompt {
+            font-family: 'Prompt', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .btn-tactile {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: translateY(2px) scale(0.97);
+        }
+
+        /* ช่องมองภาพวงกลม (Microscope Eyepiece Viewfinder) */
+        .viewfinder-ring {
+            box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85), 0 8px 24px rgba(15, 23, 42, 0.25);
+        }
+
+        /* ปรับแต่ง Slider ให้จับง่ายด้วยนิ้วโป้งบนมือถือ */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 12px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        input[type="range"].slider-coarse::-webkit-slider-thumb {
+            background: #e11d48;
+        }
+        input[type="range"].slider-fine::-webkit-slider-thumb {
+            background: #0284c7;
+        }
+        input[type="range"].slider-light::-webkit-slider-thumb {
+            background: #d97706;
+        }
+
+        /* แอนิเมชันสั่นเมื่อสไลด์แตก */
+        @keyframes crackShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-8px, -4px) rotate(-2deg); }
+            30% { transform: translate(8px, 4px) rotate(2deg); }
+            45% { transform: translate(-6px, 3px) rotate(-1.5deg); }
+            60% { transform: translate(6px, -3px) rotate(1.5deg); }
+            75% { transform: translate(-3px, 2px) rotate(-0.5deg); }
+        }
+        .animate-crack-shake {
+            animation: crackShake 0.45s ease-in-out;
+        }
+
+        /* แอนิเมชันแฟลชถ่ายภาพ */
+        @keyframes cameraFlash {
+            0% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+        .flash-effect {
+            animation: cameraFlash 0.45s ease-out forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.88); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-enter {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* จุดมาร์กส่วนประกอบกล้องในด่าน 1 */
+        .hotspot-dot {
+            transition: transform 0.15s ease, fill 0.15s ease;
+            cursor: pointer;
+        }
+        .hotspot-dot:hover {
+            transform: scale(1.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-4">
+
+    <!-- ===================================================================== -->
+    <!-- ส่วนหัวแอป (Sticky Compact Header)                                     -->
+    <!-- ===================================================================== -->
+    <header class="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <a href="../index.html" class="btn-tactile flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white font-prompt font-semibold text-xs sm:text-sm px-2.5 py-1.5 rounded-xl border border-white/30">
+                    <span>←</span> <span>หน้าหลัก</span>
+                </a>
+                <div class="border-l border-teal-400/40 pl-2">
+                    <div class="flex items-center gap-1.5">
+                        <span class="bg-amber-300 text-teal-950 font-prompt font-bold text-[10px] px-1.5 py-0.5 rounded">ม.1</span>
+                        <h1 class="text-sm sm:text-base font-bold leading-tight">ปฏิบัติการกล้องจุลทรรศน์</h1>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <span id="playerTag" class="hidden md:inline-flex items-center gap-1 bg-white/15 border border-white/25 text-white font-prompt text-xs px-2.5 py-1 rounded-xl">
+                    🧑‍🎓 ผู้เล่นทั่วไป
+                </span>
+                <!-- ปุ่มเปิด/ปิดเสียง -->
+                <button id="soundToggleBtn" onclick="toggleSound()" aria-label="เปิดปิดเสียง" class="btn-tactile bg-white/15 hover:bg-white/25 w-8 h-8 rounded-xl border border-white/25 flex items-center justify-center text-sm">
+                    🔊
+                </button>
+                <!-- ปุ่มสรุปผล -->
+                <button onclick="openSummaryModal()" class="btn-tactile bg-amber-300 hover:bg-amber-400 text-teal-950 font-prompt font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1">
+                    <span>🏆</span> <span id="headerStarsDisplay">★ 9/9</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- แถบเลือก 3 ด่านหลัก -->
+        <div class="bg-teal-900/50 border-t border-teal-500/30">
+            <div class="max-w-4xl mx-auto px-3 py-1.5 grid grid-cols-3 gap-1.5">
+                <button onclick="switchStage(1)" data-stage-btn="1" class="stage-nav-btn btn-tactile font-prompt text-xs font-bold py-1.5 px-2 rounded-xl bg-white text-teal-900 shadow-xs truncate">
+                    1. ส่วนประกอบ
+                </button>
+                <button onclick="switchStage(2)" data-stage-btn="2" class="stage-nav-btn btn-tactile font-prompt text-xs font-semibold py-1.5 px-2 rounded-xl bg-teal-800/60 text-teal-100 hover:bg-teal-700 truncate">
+                    2. ส่องกล้องจริง
+                </button>
+                <button onclick="switchStage(3)" data-stage-btn="3" class="stage-nav-btn btn-tactile font-prompt text-xs font-semibold py-1.5 px-2 rounded-xl bg-teal-800/60 text-teal-100 hover:bg-teal-700 truncate">
+                    3. กำลังขยาย & ทิศทาง
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ด่านที่ 1 : เตรียมความพร้อม (รู้จักส่วนประกอบของกล้องจุลทรรศน์)        -->
+    <!-- ===================================================================== -->
+    <main id="stage1View" class="flex-1 max-w-4xl w-full mx-auto px-3 pt-3 space-y-3">
+        <!-- แถบภารกิจด่าน 1 -->
+        <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-xs border-2 border-teal-200">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="bg-teal-100 text-teal-800 font-prompt font-bold text-xs px-2.5 py-0.5 rounded-full">ด่านที่ 1 : เตรียมความพร้อม</span>
+                <div class="flex items-center gap-2">
+                    <span id="s1Stars" class="text-amber-400 font-bold text-sm tracking-wider">★★★</span>
+                    <span id="s1Progress" class="font-prompt font-bold text-xs text-slate-500">ข้อ 1 / 7</span>
+                </div>
+            </div>
+            <div class="text-xs font-semibold text-slate-500">แตะจุดหมายเลขบนภาพกล้องจุลทรรศน์ให้ตรงกับหน้าที่ต่อไปนี้:</div>
+            <h2 id="s1QuestionText" class="font-prompt font-bold text-base sm:text-lg text-slate-800 mt-1 leading-snug">
+                กำลังโหลดคำถาม...
+            </h2>
+        </div>
+
+        <!-- กล่องแจ้งเตือนด่าน 1 -->
+        <div id="s1Feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border"></div>
+
+        <!-- พื้นที่ภาพกล้องจุลทรรศน์แบบ Interactive + รายการปุ่มช่วยเลือก -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <!-- ภาพ SVG กล้องจุลทรรศน์พร้อม 7 จุดมาร์ก -->
+            <section class="md:col-span-7 bg-white rounded-3xl p-3 shadow-xs border border-slate-200 flex flex-col items-center justify-center relative">
+                <div class="text-[11px] font-prompt font-semibold text-slate-400 mb-1">แตะวงกลมหมายเลขบนภาพกล้องจุลทรรศน์</div>
+                <svg id="microscopeDiagramSvg" viewBox="0 0 340 380" class="w-full max-w-[310px] h-auto select-none">
+                    <!-- ฐานกล้อง (Base) -->
+                    <path d="M75 345 L265 345 Q275 345 275 335 L260 315 L95 315 L70 335 Q65 345 75 345 Z" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+                    <!-- แขนกล้อง (Arm) -->
+                    <path d="M225 315 L235 160 Q235 95 170 85 L155 110 Q200 118 202 165 L195 315 Z" fill="#475569" stroke="#1e293b" stroke-width="2.5"/>
+                    <!-- ลำกล้อง (Body Tube) -->
+                    <path d="M132 70 L165 70 L160 150 L127 150 Z" fill="#cbd5e1" stroke="#334155" stroke-width="2.5"/>
+                    <!-- เลนส์ใกล้ตา (Eyepiece) -->
+                    <rect x="135" y="28" width="28" height="42" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                    <rect x="131" y="24" width="36" height="10" rx="3" fill="#0f172a"/>
+                    <!-- จานหมุน & เลนส์ใกล้วัตถุ (Objective Lenses) -->
+                    <ellipse cx="143" cy="154" rx="28" ry="8" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+                    <rect x="122" y="158" width="11" height="24" rx="2" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
+                    <rect x="138" y="160" width="12" height="32" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>
+                    <rect x="155" y="158" width="11" height="20" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1.8"/>
+                    <!-- แท่นวางวัตถุ (Stage) & คลิปหนีบสไลด์ -->
+                    <rect x="78" y="212" width="132" height="14" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                    <rect x="115" y="206" width="56" height="6" rx="1" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>
+                    <!-- ไดอะแฟรม (Diaphragm) ใต้แท่นวางวัตถุ -->
+                    <rect x="120" y="228" width="46" height="14" rx="4" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+                    <line x1="128" y1="235" x2="158" y2="235" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="4 3"/>
+                    <!-- แหล่งกำเนิดแสง (Light Source) -->
+                    <ellipse cx="143" cy="296" rx="26" ry="12" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                    <path d="M126 296 L118 315 L168 315 L160 296 Z" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+                    <path d="M132 282 L132 246 M143 280 L143 246 M154 282 L154 246" stroke="#facc15" stroke-width="2" stroke-dasharray="3 3" opacity="0.8"/>
+                    <!-- ปุ่มปรับภาพหยาบ (Coarse Knob) -->
+                    <circle cx="218" cy="242" r="22" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+                    <circle cx="218" cy="242" r="14" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <!-- ปุ่มปรับภาพละเอียด (Fine Knob) -->
+                    <circle cx="218" cy="282" r="13" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+                    <circle cx="218" cy="282" r="5" fill="#e0f2fe"/>
+
+                    <!-- จุดมาร์ก 7 ตำแหน่ง (Hotspots) -->
+                    <g id="hotspotGroup">
+                        <!-- 1. เลนส์ใกล้ตา -->
+                        <g class="hotspot-dot" onclick="answerStage1('eyepiece')" transform="translate(95, 42)">
+                            <line x1="16" y1="0" x2="38" y2="0" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-eyepiece"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">1</text>
+                        </g>
+                        <!-- 2. เลนส์ใกล้วัตถุ -->
+                        <g class="hotspot-dot" onclick="answerStage1('objective')" transform="translate(82, 168)">
+                            <line x1="17" y1="0" x2="40" y2="0" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-objective"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">2</text>
+                        </g>
+                        <!-- 3. แท่นวางวัตถุ -->
+                        <g class="hotspot-dot" onclick="answerStage1('stage')" transform="translate(46, 218)">
+                            <line x1="17" y1="0" x2="32" y2="0" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-stage"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">3</text>
+                        </g>
+                        <!-- 4. ไดอะแฟรม -->
+                        <g class="hotspot-dot" onclick="answerStage1('diaphragm')" transform="translate(76, 254)">
+                            <line x1="14" y1="-8" x2="44" y2="-18" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-diaphragm"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">4</text>
+                        </g>
+                        <!-- 5. แหล่งกำเนิดแสง -->
+                        <g class="hotspot-dot" onclick="answerStage1('light')" transform="translate(76, 300)">
+                            <line x1="17" y1="0" x2="41" y2="-4" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-light"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">5</text>
+                        </g>
+                        <!-- 6. ปุ่มปรับภาพหยาบ -->
+                        <g class="hotspot-dot" onclick="answerStage1('coarse')" transform="translate(284, 232)">
+                            <line x1="-17" y1="4" x2="-44" y2="10" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-coarse"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">6</text>
+                        </g>
+                        <!-- 7. ปุ่มปรับภาพละเอียด -->
+                        <g class="hotspot-dot" onclick="answerStage1('fine')" transform="translate(284, 286)">
+                            <line x1="-17" y1="-2" x2="-52" y2="-4" stroke="#0f766e" stroke-width="2" stroke-dasharray="3 2"/>
+                            <circle r="17" fill="#0d9488" stroke="#ffffff" stroke-width="3" id="hs-fine"/>
+                            <text y="5" text-anchor="middle" fill="#fff" font-family="Prompt" font-weight="bold" font-size="14">7</text>
+                        </g>
+                    </g>
+                </svg>
+            </section>
+
+            <!-- ปุ่มชื่อส่วนประกอบทั้ง 7 เพื่อความสะดวกในการกดบนจอมือถือขนาดเล็ก -->
+            <section class="md:col-span-5 bg-white rounded-3xl p-3.5 shadow-xs border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h3 class="font-prompt font-bold text-sm text-slate-700 mb-2">หรือแตะเลือกจากชื่อชิ้นส่วน:</h3>
+                    <div id="s1PartButtons" class="grid grid-cols-1 gap-2">
+                        <!-- ปุ่มสร้างด้วย JS -->
+                    </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">
+                    💡 <strong>เคล็ดลับห้องแล็บ:</strong> จำตำแหน่งของ <strong class="text-rose-600">ปุ่มปรับภาพหยาบ (6)</strong> กับ <strong class="text-sky-600">ปุ่มปรับภาพละเอียด (7)</strong> ให้แม่น เพราะต้องใช้จริงในด่านที่ 2!
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ด่านที่ 2 : ภารกิจส่องกล้อง (VIRTUAL LAB — หัวใจหลักของเกม)           -->
+    <!-- แบ่งหน้าจอชัดเจน 2 โซน: โซนบน (Viewfinder) + โซนล่าง (Control Panel)  -->
+    <!-- ===================================================================== -->
+    <main id="stage2View" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 pt-2.5 space-y-2.5">
+
+        <!-- แถบเลือกแผ่นสไลด์ (4 ตัวอย่าง) + ดาวด่าน 2 -->
+        <div class="bg-white rounded-2xl p-2.5 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div id="slideSelectorTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <!-- สร้างด้วย JS -->
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+                <span id="s2Stars" class="text-amber-400 font-bold text-sm">★★★</span>
+                <span id="s2TargetBadge" class="bg-indigo-100 text-indigo-800 font-prompt font-bold text-xs px-2.5 py-1 rounded-full">
+                    เป้าหมาย: 10x (100เท่า)
+                </span>
+            </div>
+        </div>
+
+        <!-- กล่องแจ้งเตือนกติกาความปลอดภัย (Safety Toast) -->
+        <div id="labAlertBanner" class="hidden rounded-2xl p-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 border shadow-xs"></div>
+
+        <!-- โครงสร้าง 2 โซนหลัก (แนวตั้งบนมือถือ / 2 คอลัมน์บนแท็บเล็ตแนวนอน) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+
+            <!-- =========================================================== -->
+            <!-- โซนบน / ซ้าย : ช่องมองภาพวงกลม (VIEWFINDER)                 -->
+            <!-- =========================================================== -->
+            <section class="md:col-span-6 bg-slate-900 rounded-3xl p-3.5 shadow-lg border-2 border-slate-700 flex flex-col items-center relative overflow-hidden">
+                <!-- แถบสถานะบนช่องมองภาพ -->
+                <div class="w-full flex items-center justify-between text-[11px] font-prompt text-slate-300 mb-2">
+                    <span id="labSlideName" class="font-bold text-white truncate">สไลด์ 1: ตัวอักษร e</span>
+                    <span class="bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-600 text-amber-300 font-bold">
+                        กำลังขยายรวม: <span id="labTotalMag">40x</span>
+                    </span>
+                </div>
+
+                <!-- วงกลมช่องมองภาพ (Real-time Blur, Brightness, Scale, Position) -->
+                <div id="viewfinderContainer" class="relative w-60 h-60 sm:w-68 sm:h-68 rounded-full bg-slate-100 overflow-hidden viewfinder-ring border-4 border-slate-800 flex items-center justify-center">
+                    <!-- พื้นหลังแสงสว่างจากหลอดไฟ -->
+                    <div id="viewfinderLightLayer" class="absolute inset-0 transition-all duration-100" style="background: radial-gradient(circle, #ffffff 15%, #e2e8f0 85%, #cbd5e1 100%);"></div>
+
+                    <!-- ตัวอย่างสไลด์ (เคลื่อนที่ ขยาย และเบลอแบบเรียลไทม์) -->
+                    <div id="specimenLayer" class="relative w-full h-full flex items-center justify-center will-change-transform" style="transition: filter 0.08s linear;">
+                        <svg id="specimenSvg" viewBox="0 0 240 240" class="w-full h-full overflow-visible"></svg>
+                    </div>
+
+                    <!-- กากบาทเล็งจุดศูนย์กลาง (Pointer / Crosshair) -->
+                    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div class="w-12 h-12 rounded-full border border-dashed border-slate-500/40"></div>
+                        <div class="absolute w-4 h-[1.5px] bg-rose-500/50"></div>
+                        <div class="absolute h-4 w-[1.5px] bg-rose-500/50"></div>
+                    </div>
+
+                    <!-- เลเยอร์กระจกสไลด์แตก (แสดงเมื่อฝ่าฝืนใช้ปุ่มปรับภาพหยาบที่ 40x) -->
+                    <svg id="crackedOverlay" viewBox="0 0 240 240" class="hidden absolute inset-0 w-full h-full z-20 pointer-events-none bg-rose-900/20">
+                        <path d="M120 120 L30 20 M120 120 L215 35 M120 120 L230 140 M120 120 L180 230 M120 120 L65 225 M120 120 L12 130" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M120 120 L30 20 M120 120 L215 35 M120 120 L230 140 M120 120 L180 230 M120 120 L65 225 M120 120 L12 130" stroke="#ef4444" stroke-width="1.2" stroke-linecap="round"/>
+                        <circle cx="120" cy="120" r="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 4"/>
+                        <circle cx="120" cy="120" r="46" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="10 6"/>
+                    </svg>
+
+                    <!-- เลเยอร์แฟลชถ่ายภาพ -->
+                    <div id="cameraFlashOverlay" class="hidden absolute inset-0 bg-white z-30 pointer-events-none"></div>
+                </div>
+
+                <!-- แถบเช็กลิสต์สถานะขั้นตอนการทำงานจริง (ไม่บอกตัวเลขเฉลย แต่บอกขั้นตอน) -->
+                <div class="w-full mt-3 grid grid-cols-3 gap-1.5 text-center text-[11px] font-prompt">
+                    <div id="chkStep4x" class="bg-slate-800 text-slate-300 rounded-xl py-1.5 px-1 border border-slate-700">
+                        1. หาภาพที่ 4x
+                    </div>
+                    <div id="chkStepCenter" class="bg-slate-800 text-slate-300 rounded-xl py-1.5 px-1 border border-slate-700">
+                        2. จัดภาพตรงกลาง
+                    </div>
+                    <div id="chkStepLight" class="bg-slate-800 text-slate-300 rounded-xl py-1.5 px-1 border border-slate-700">
+                        3. แสงพอดี
+                    </div>
+                </div>
+            </section>
+
+            <!-- =========================================================== -->
+            <!-- โซนล่าง / ขวา : แผงควบคุม (CONTROL PANEL สำหรับนิ้วโป้ง)     -->
+            <!-- =========================================================== -->
+            <section class="md:col-span-6 bg-white rounded-3xl p-3.5 shadow-xs border border-slate-200 space-y-3">
+
+                <!-- 1. ปุ่มเลือกเลนส์ใกล้วัตถุ (Objective Lens: 4x / 10x / 40x) -->
+                <div>
+                    <div class="flex items-center justify-between text-xs font-prompt font-bold text-slate-700 mb-1.5">
+                        <span>🔭 เลนส์ใกล้วัตถุ (เลนส์ใกล้ตาคงที่ 10x)</span>
+                        <span id="lensSafetyHint" class="text-[11px] font-semibold text-teal-700">เริ่มที่ 4x เสมอ</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="selectObjective(4)" data-obj="4" class="obj-btn btn-tactile py-2.5 rounded-2xl font-prompt font-bold text-sm border-2 bg-teal-600 text-white border-teal-700 shadow-sm">
+                            4x <span class="block text-[10px] font-normal opacity-90">กำลังต่ำ</span>
+                        </button>
+                        <button onclick="selectObjective(10)" data-obj="10" class="obj-btn btn-tactile py-2.5 rounded-2xl font-prompt font-bold text-sm border-2 bg-slate-100 text-slate-700 border-slate-300">
+                            10x <span class="block text-[10px] font-normal opacity-80">กำลังกลาง</span>
+                        </button>
+                        <button onclick="selectObjective(40)" data-obj="40" class="obj-btn btn-tactile py-2.5 rounded-2xl font-prompt font-bold text-sm border-2 bg-slate-100 text-slate-700 border-slate-300">
+                            40x <span class="block text-[10px] font-normal opacity-80">กำลังสูง ⚠️</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. แถบเลื่อนปรับโฟกัส (หยาบ + ละเอียด) -->
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-3">
+                    <!-- ปุ่มปรับภาพหยาบ -->
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-prompt font-bold mb-1">
+                            <span class="text-rose-700">🔴 ปุ่มปรับภาพหยาบ (Coarse)</span>
+                            <span id="coarseWarningTag" class="text-[10px] text-slate-500">ใช้หาภาพที่ 4x / 10x</span>
+                        </div>
+                        <input id="coarseSlider" type="range" min="0" max="100" value="15" oninput="onCoarseInput(this.value)"
+                               class="lab-slider slider-coarse w-full bg-rose-200">
+                    </div>
+
+                    <!-- ปุ่มปรับภาพละเอียด -->
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-prompt font-bold mb-1">
+                            <span class="text-sky-700">🔵 ปุ่มปรับภาพละเอียด (Fine)</span>
+                            <span class="text-[10px] text-sky-600">ปรับให้คมกริบ (ปลอดภัยที่ 40x)</span>
+                        </div>
+                        <input id="fineSlider" type="range" min="0" max="100" value="50" oninput="onFineInput(this.value)"
+                               class="lab-slider slider-fine w-full bg-sky-200">
+                    </div>
+                </div>
+
+                <!-- 3. แถบปรับแสง (Diaphragm) + ปุ่มเลื่อนสไลด์ D-Pad 4 ทิศทาง -->
+                <div class="grid grid-cols-12 gap-2.5 items-center">
+                    <!-- แถบปรับแสงไดอะแฟรม -->
+                    <div class="col-span-6 bg-amber-50/80 rounded-2xl p-2.5 border border-amber-200 h-full flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-prompt font-bold text-amber-900 mb-1">☀️ แสง (ไดอะแฟรม)</div>
+                            <div id="lightStatusText" class="text-[11px] font-semibold text-amber-700 mb-2">แสงกำลังพอดี</div>
+                        </div>
+                        <input id="lightSlider" type="range" min="10" max="100" value="22" oninput="onLightInput(this.value)"
+                               class="lab-slider slider-light w-full bg-amber-200">
+                        <div class="flex justify-between text-[10px] text-amber-800/70 mt-1">
+                            <span>มืด</span><span>พอดี</span><span>จ้า</span>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มเลื่อนสไลด์ D-Pad 4 ทิศทาง -->
+                    <div class="col-span-6 bg-slate-50 rounded-2xl p-2 border border-slate-200 flex flex-col items-center">
+                        <div class="text-[11px] font-prompt font-bold text-slate-600 mb-1">เลื่อนแผ่นสไลด์</div>
+                        <div class="grid grid-cols-3 gap-1 w-[126px]">
+                            <div></div>
+                            <button onclick="moveLabSlide(0, -1)" class="btn-tactile h-9 rounded-xl bg-white hover:bg-teal-50 border border-slate-300 font-bold text-slate-700 shadow-2xs">▲</button>
+                            <div></div>
+                            <button onclick="moveLabSlide(-1, 0)" class="btn-tactile h-9 rounded-xl bg-white hover:bg-teal-50 border border-slate-300 font-bold text-slate-700 shadow-2xs">◀</button>
+                            <div class="h-9 rounded-xl bg-slate-200/70 flex items-center justify-center text-[10px] font-bold text-slate-500">สไลด์</div>
+                            <button onclick="moveLabSlide(1, 0)" class="btn-tactile h-9 rounded-xl bg-white hover:bg-teal-50 border border-slate-300 font-bold text-slate-700 shadow-2xs">▶</button>
+                            <div></div>
+                            <button onclick="moveLabSlide(0, 1)" class="btn-tactile h-9 rounded-xl bg-white hover:bg-teal-50 border border-slate-300 font-bold text-slate-700 shadow-2xs">▼</button>
+                            <div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. ปุ่มถ่ายภาพส่งงาน -->
+                <button id="captureBtn" onclick="captureSlidePhoto()" class="btn-tactile w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-prompt font-bold text-base shadow-md flex items-center justify-center gap-2">
+                    <span>📸</span> <span>ถ่ายภาพส่งงาน</span>
+                </button>
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ด่านที่ 3 : ถอดรหัสภาพและกำลังขยาย (ประยุกต์ความเข้าใจ 2 ภารกิจ)       -->
+    <!-- ===================================================================== -->
+    <main id="stage3View" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 pt-3 space-y-3">
+
+        <!-- แถบหัวข้อด่าน 3 -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-xs border-2 border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span id="s3SubBadge" class="bg-indigo-100 text-indigo-800 font-prompt font-bold text-xs px-2.5 py-0.5 rounded-full">ภารกิจ A : คำนวณกำลังขยายรวม</span>
+                <h2 id="s3Title" class="font-prompt font-bold text-base sm:text-lg text-slate-800 mt-1">คำนวณกำลังขยายของกล้องจุลทรรศน์</h2>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="s3Stars" class="text-amber-400 font-bold text-sm">★★★</span>
+                <span id="s3Progress" class="font-prompt font-bold text-xs text-slate-500">ข้อ 1 / 7</span>
+            </div>
+        </div>
+
+        <!-- กล่องแจ้งเตือนด่าน 3 -->
+        <div id="s3Feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border"></div>
+
+        <!-- ภารกิจ A : คำนวณกำลังขยาย (4 ข้อ) -->
+        <section id="s3PartA" class="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-200 space-y-4">
+            <div class="bg-indigo-50/70 rounded-2xl p-4 border border-indigo-200 text-center">
+                <div class="text-xs font-prompt font-semibold text-indigo-700 mb-3">สูตร: กำลังขยายรวม = เลนส์ใกล้ตา × เลนส์ใกล้วัตถุ</div>
+                <div class="flex items-center justify-center gap-3 sm:gap-5">
+                    <div class="bg-white rounded-2xl p-3 border-2 border-sky-300 min-w-[110px] shadow-2xs">
+                        <div class="text-[11px] text-slate-500 font-semibold">เลนส์ใกล้ตา</div>
+                        <div id="s3EyeVal" class="font-prompt font-bold text-2xl sm:text-3xl text-sky-700 mt-0.5">10x</div>
+                    </div>
+                    <div class="font-prompt font-bold text-2xl text-slate-400">×</div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-teal-300 min-w-[110px] shadow-2xs">
+                        <div class="text-[11px] text-slate-500 font-semibold">เลนส์ใกล้วัตถุ</div>
+                        <div id="s3ObjVal" class="font-prompt font-bold text-2xl sm:text-3xl text-teal-700 mt-0.5">40x</div>
+                    </div>
+                </div>
+                <p id="s3MagPrompt" class="text-sm text-slate-700 font-medium mt-3">หากใช้เลนส์ทั้งสองนี้ ภาพที่มองเห็นจะมีกำลังขยายรวมกี่เท่า?</p>
+            </div>
+
+            <div id="s3MagChoices" class="grid grid-cols-2 gap-3">
+                <!-- ตัวเลือก 4 ปุ่ม -->
+            </div>
+        </section>
+
+        <!-- ภารกิจ B : ทิศทางภาพเสมือนหัวกลับ (3 ข้อ) -->
+        <section id="s3PartB" class="hidden grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <!-- ช่องมองภาพแสดงเซลล์หลุดขอบ -->
+            <div class="md:col-span-6 bg-slate-900 rounded-3xl p-4 flex flex-col items-center border-2 border-slate-700">
+                <div class="text-xs font-prompt text-amber-300 font-bold mb-2" id="s3DirInstruction">
+                    เซลล์หลุดไปอยู่มุมขวาบน! ต้องเลื่อนสไลด์ไปทางไหน?
+                </div>
+                <div class="relative w-60 h-60 rounded-full bg-sky-50 overflow-hidden viewfinder-ring border-4 border-slate-800 flex items-center justify-center">
+                    <!-- โซนเป้าหมายตรงกลาง -->
+                    <div class="w-16 h-16 rounded-full border-2 border-dashed border-emerald-500 bg-emerald-100/40 flex items-center justify-center">
+                        <span class="text-[10px] font-prompt font-bold text-emerald-800">จุดกลาง</span>
+                    </div>
+                    <!-- เซลล์เป้าหมายที่ขยับได้ -->
+                    <div id="s3CellTarget" class="absolute w-14 h-14 transition-all duration-300 ease-out flex items-center justify-center" style="transform: translate(65px, -65px);">
+                        <svg viewBox="0 0 60 60" class="w-full h-full drop-shadow">
+                            <ellipse cx="30" cy="30" rx="22" ry="16" fill="#34d399" stroke="#065f46" stroke-width="3"/>
+                            <circle cx="32" cy="28" r="6" fill="#064e3b"/>
+                            <circle cx="20" cy="26" r="2.5" fill="#d1fae5"/>
+                            <circle cx="42" cy="34" r="2.5" fill="#d1fae5"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แผงปุ่ม D-Pad เลื่อนสไลด์สวนทาง -->
+            <div class="md:col-span-6 bg-white rounded-3xl p-4 shadow-xs border border-slate-200 flex flex-col items-center">
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-950 mb-4 leading-relaxed">
+                    <strong>จำให้แม่น (ภาพเสมือนหัวกลับ):</strong><br>
+                    การเลื่อนแผ่นสไลด์จะทำให้ภาพเคลื่อนที่ใน <strong>ทิศตรงกันข้าม</strong> เสมอ!<br>
+                    • เลื่อนสไลด์ไป <strong>ขวา ▶</strong> → ภาพจะวิ่งไปทาง <strong>ซ้าย ◀</strong><br>
+                    • เลื่อนสไลด์ <strong>ขึ้นบน ▲</strong> → ภาพจะวิ่ง <strong>ลงล่าง ▼</strong>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 w-[210px]">
+                    <div></div>
+                    <button onclick="pressStage3Dir(0, -1)" class="btn-tactile py-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 font-prompt font-bold text-indigo-900 text-sm shadow-xs">
+                        ▲ ขึ้นบน
+                    </button>
+                    <div></div>
+                    <button onclick="pressStage3Dir(-1, 0)" class="btn-tactile py-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 font-prompt font-bold text-indigo-900 text-sm shadow-xs">
+                        ◀ ซ้าย
+                    </button>
+                    <div class="rounded-2xl bg-slate-100 flex items-center justify-center font-prompt font-bold text-xs text-slate-500 border border-slate-200">
+                        เลื่อนสไลด์
+                    </div>
+                    <button onclick="pressStage3Dir(1, 0)" class="btn-tactile py-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 font-prompt font-bold text-indigo-900 text-sm shadow-xs">
+                        ขวา ▶
+                    </button>
+                    <div></div>
+                    <button onclick="pressStage3Dir(0, 1)" class="btn-tactile py-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 font-prompt font-bold text-indigo-900 text-sm shadow-xs">
+                        ▼ ลงล่าง
+                    </button>
+                    <div></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างแจ้งเตือนสไลด์แตก (SLIDE CRACKED SAFETY MODAL)                -->
+    <!-- ===================================================================== -->
+    <div id="crackModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-sm w-full p-5 text-center shadow-2xl border-4 border-rose-500">
+            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-2 text-4xl">
+                💥
+            </div>
+            <h3 class="font-prompt font-bold text-xl text-rose-700">กระจกสไลด์แตก!</h3>
+            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+                คุณเผลอหมุน <strong class="text-rose-700">ปุ่มปรับภาพหยาบ</strong> ขณะใช้เลนส์กำลังขยายสูง (40x) ทำให้ปลายเลนส์กดชนแผ่นสไลด์จนแตก!
+            </p>
+            <div class="my-3 bg-amber-50 border border-amber-200 rounded-2xl p-2.5 text-xs text-amber-900 font-medium">
+                ⚠️ <strong>กติกาห้องแล็บ:</strong> เมื่อเปลี่ยนเป็นเลนส์ <strong>40x</strong> ต้องใช้ <strong class="text-sky-700">ปุ่มปรับภาพละเอียด (สีฟ้า)</strong> เท่านั้น! (หัก 1 ดาวในด่านนี้)
+            </div>
+            <button onclick="replaceCrackedSlide()" class="btn-tactile w-full bg-rose-600 hover:bg-rose-700 text-white font-prompt font-bold py-3 px-4 rounded-xl text-sm shadow-md">
+                เปลี่ยนสไลด์แผ่นใหม่ (เริ่มที่ 4x)
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างถ่ายภาพสำเร็จในด่าน 2 (PHOTO CAPTURED MODAL)                  -->
+    <!-- ===================================================================== -->
+    <div id="photoSuccessModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-sm w-full p-5 text-center shadow-2xl border-2 border-emerald-400">
+            <div class="text-3xl mb-1">📸✨</div>
+            <h3 class="font-prompt font-bold text-xl text-emerald-800">ถ่ายภาพส่งงานสำเร็จ!</h3>
+            <p id="photoModalTitle" class="text-sm font-prompt font-semibold text-slate-700 mt-0.5"></p>
+            <div id="photoModalDesc" class="my-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs sm:text-sm text-slate-700 text-left leading-relaxed"></div>
+            <button id="photoModalNextBtn" onclick="nextSlideAfterPhoto()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-prompt font-bold py-3 px-4 rounded-xl text-base shadow-md">
+                ส่องสไลด์แผ่นถัดไป →
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างสรุปผลท้ายเกม & วิเคราะห์จุดที่พลาดบ่อย (SUMMARY MODAL)        -->
+    <!-- ===================================================================== -->
+    <div id="summaryModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl border-2 border-teal-400 overflow-hidden">
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <span class="bg-amber-300 text-teal-950 font-prompt font-bold text-[10px] px-2 py-0.5 rounded-full">สรุปผลปฏิบัติการกล้องจุลทรรศน์</span>
+                    <h3 class="font-prompt font-bold text-lg sm:text-xl mt-1">ผลคะแนน & จุดที่ควรทบทวน</h3>
+                </div>
+                <button onclick="closeSummaryModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- สรุปดาว 3 ด่าน -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-teal-50 border border-teal-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-semibold text-teal-800">ด่าน 1 ส่วนประกอบ</div>
+                        <div id="sumS1Stars" class="text-lg text-amber-400 font-bold mt-0.5">★★★</div>
+                        <div id="sumS1Count" class="text-[11px] text-slate-500">0/7 ข้อ</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-semibold text-emerald-800">ด่าน 2 ส่องกล้องจริง</div>
+                        <div id="sumS2Stars" class="text-lg text-amber-400 font-bold mt-0.5">★★★</div>
+                        <div id="sumS2Count" class="text-[11px] text-slate-500">0/4 สไลด์</div>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-semibold text-indigo-800">ด่าน 3 กำลังขยาย</div>
+                        <div id="sumS3Stars" class="text-lg text-amber-400 font-bold mt-0.5">★★★</div>
+                        <div id="sumS3Count" class="text-[11px] text-slate-500">0/7 ข้อ</div>
+                    </div>
+                </div>
+
+                <!-- รายการจุดที่พลาดบ่อย (Common Mistakes Review) -->
+                <div>
+                    <h4 class="font-prompt font-bold text-sm text-rose-800 flex items-center gap-1.5 mb-2">
+                        <span>📋</span> บันทึกจุดที่พลาดบ่อย (สำหรับทบทวนก่อนเข้าห้องแล็บจริง)
+                    </h4>
+                    <div id="mistakeSummaryList" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2">
+                <button onclick="resetAllGameProgress()" class="btn-tactile bg-rose-100 hover:bg-rose-200 text-rose-800 font-prompt font-semibold py-2.5 px-3 rounded-xl text-xs border border-rose-300">
+                    เริ่มฝึกใหม่ทั้งหมด
+                </button>
+                <button onclick="closeSummaryModal()" class="btn-tactile flex-1 bg-teal-600 hover:bg-teal-700 text-white font-prompt font-bold py-2.5 px-4 rounded-xl text-sm">
+                    กลับไปเล่นต่อ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. ระบบเสียงเอฟเฟกต์ด้วย Web Audio API (ไม่ต้องใช้ไฟล์เสียงภายนอก)
+        // =====================================================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playTone(freq, duration, type = 'sine', vol = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 0.12, 'triangle', 0.15);
+            setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.15), 100);
+            setTimeout(() => playTone(783.99, 0.24, 'triangle', 0.16), 200);
+        }
+
+        function playErrorSound() {
+            playTone(220, 0.18, 'sawtooth', 0.1);
+            setTimeout(() => playTone(180, 0.22, 'sawtooth', 0.1), 140);
+        }
+
+        function playGlassCrackSound() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                // สร้างเสียงกระจกแตกจาก White Noise สั้นๆ + เสียงแหลมแตก
+                const bufferSize = ctx.sampleRate * 0.35;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.08));
+                }
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 1800;
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.35, ctx.currentTime);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                noise.start();
+                playTone(1450, 0.08, 'square', 0.12);
+                setTimeout(() => playTone(980, 0.12, 'sawtooth', 0.1), 60);
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        // 2. ข้อมูลทั้ง 3 ด่าน (STAGE 1, STAGE 2, STAGE 3)
+        // =====================================================================
+        const STAGE1_PARTS = [
+            { id: 'eyepiece', num: 1, name: 'เลนส์ใกล้ตา', q: 'ใช้แนบตาเพื่อมองภาพที่ถูกขยายแล้ว มีกำลังขยายคงที่ (เช่น 10x) คือส่วนใด?' },
+            { id: 'objective', num: 2, name: 'เลนส์ใกล้วัตถุ', q: 'หมุนเปลี่ยนกำลังขยายได้หลายระดับ (4x, 10x, 40x) อยู่ใกล้แผ่นสไลด์มากที่สุด คือส่วนใด?' },
+            { id: 'stage', num: 3, name: 'แท่นวางวัตถุ', q: 'เป็นที่สำหรับวางแผ่นสไลด์ตัวอย่างและมีคลิปหนีบยึดแผ่นสไลด์ไว้ คือส่วนใด?' },
+            { id: 'diaphragm', num: 4, name: 'ไดอะแฟรม', q: 'หากภาพที่ส่องสว่างจ้าเกินไปหรือมืดเกินไป ต้องปรับปริมาณแสงผ่านช่องใด?' },
+            { id: 'light', num: 5, name: 'แหล่งกำเนิดแสง', q: 'ทำหน้าที่ให้แสงสว่างส่องผ่านแผ่นสไลด์ขึ้นไปยังระบบเลนส์ คือส่วนใด?' },
+            { id: 'coarse', num: 6, name: 'ปุ่มปรับภาพหยาบ', q: 'ใช้เลื่อนแท่นวางวัตถุขึ้น-ลงครั้งละมากๆ เพื่อหาภาพเริ่มต้นที่เลนส์ 4x ต้องหมุนปุ่มใด?' },
+            { id: 'fine', num: 7, name: 'ปุ่มปรับภาพละเอียด', q: 'ต้องการปรับความคมชัดเมื่อใช้เลนส์กำลังขยายสูง (40x) โดยไม่ให้สไลด์แตก ต้องหมุนปุ่มไหน?' }
+        ];
+
+        const STAGE2_SLIDES = [
+            {
+                id: 'letter_e',
+                title: 'สไลด์ 1: ตัวอักษร e',
+                shortName: '1. ตัวอักษร e',
+                targetObj: 10,
+                targetCoarse: 52,
+                targetFine: 48,
+                startX: 55,
+                startY: -45,
+                startLight: 22,
+                desc: 'สังเกตว่าตัวอักษร "e" ภายใต้กล้องจุลทรรศน์จะเป็น "ภาพเสมือนหัวกลับ" และกลับซ้ายเป็นขวา!'
+            },
+            {
+                id: 'onion',
+                title: 'สไลด์ 2: เซลล์เยื่อหอม',
+                shortName: '2. เยื่อหอม',
+                targetObj: 40,
+                targetCoarse: 64,
+                targetFine: 58,
+                startX: -50,
+                startY: 45,
+                startLight: 92,
+                desc: 'เห็นผนังเซลล์เรียงตัวเป็นรูปสี่เหลี่ยมคล้ายอิฐ และมองเห็นนิวเคลียสชัดเจนที่กำลังขยายรวม 400x!'
+            },
+            {
+                id: 'hydrilla',
+                title: 'สไลด์ 3: เซลล์สาหร่ายหางกระรอก',
+                shortName: '3. สาหร่ายฯ',
+                targetObj: 40,
+                targetCoarse: 38,
+                targetFine: 65,
+                startX: 48,
+                startY: 50,
+                startLight: 18,
+                desc: 'มองเห็นเม็ดคลอโรพลาสต์สีเขียวจำนวนมากกระจายตัวอยู่ภายในเซลล์พืชที่กำลังขยาย 400x!'
+            },
+            {
+                id: 'cheek',
+                title: 'สไลด์ 4: เซลล์เยื่อบุข้างแก้ม',
+                shortName: '4. เยื่อบุข้างแก้ม',
+                targetObj: 40,
+                targetCoarse: 56,
+                targetFine: 36,
+                startX: -52,
+                startY: -42,
+                startLight: 90,
+                desc: 'เซลล์สัตว์ไม่มีผนังเซลล์ จึงมีรูปร่างค่อนข้างกลมรีไม่แน่นอน และเห็นนิวเคลียสติดสีน้ำเงินเข้มตรงกลาง!'
+            }
+        ];
+
+        const STAGE3_QUESTIONS = [
+            // ภารกิจ A : คำนวณกำลังขยายรวม (4 ข้อ)
+            { id: 's3_1', type: 'mag', eye: 10, obj: 4, ans: 40, choices: [14, 40, 100, 400] },
+            { id: 's3_2', type: 'mag', eye: 10, obj: 40, ans: 400, choices: [50, 140, 400, 4000] },
+            { id: 's3_3', type: 'mag', eye: 15, obj: 10, ans: 150, choices: [25, 100, 150, 1500] },
+            { id: 's3_4', type: 'mag', eye: 15, obj: 40, ans: 600, choices: [55, 400, 500, 600] },
+            // ภารกิจ B : ทิศทางภาพเสมือนหัวกลับ (3 ข้อ)
+            { id: 's3_5', type: 'dir', label: 'เซลล์หลุดไปอยู่ "มุมขวาบน" ของวงกลม ต้องเลื่อนสไลด์ไปทางไหนเพื่อดึงกลับมาตรงกลาง?', startX: 60, startY: -60 },
+            { id: 's3_6', type: 'dir', label: 'เซลล์หลุดไปอยู่ "มุมซ้ายล่าง" ของวงกลม ต้องเลื่อนสไลด์ไปทางไหนเพื่อดึงกลับมาตรงกลาง?', startX: -60, startY: 60 },
+            { id: 's3_7', type: 'dir', label: 'เซลล์หลุดไปอยู่ "มุมซ้ายบน" ของวงกลม ต้องเลื่อนสไลด์ไปทางไหนเพื่อดึงกลับมาตรงกลาง?', startX: -60, startY: -60 }
+        ];
+
+        // =====================================================================
+        // 3. สถานะการทำงานของเกม & การบันทึกคะแนน (LocalStorage)
+        // =====================================================================
+        const STORAGE_KEY = 'sci_game_microscope-m1';
+        let completedTasks = new Set(); // รวมสูงสุด 18 ภารกิจ (7 + 4 + 7)
+        let currentStage = 1;
+
+        // ดาวของแต่ละด่าน (เต็มด่านละ 3 ดาว)
+        let stageStars = { 1: 3, 2: 3, 3: 3 };
+        // บันทึกจุดพลาดบ่อยเพื่อสรุปผลท้ายเกม
+        let mistakeLog = {
+            partsWrong: 0,
+            skip4x: 0,
+            cracked40x: 0,
+            lightWrong: 0,
+            magWrong: 0,
+            dirWrong: 0
+        };
+
+        // สถานะด่าน 1
+        let s1Idx = 0;
+
+        // สถานะด่าน 2 (Virtual Lab)
+        let labSlideIdx = 0;
+        let labObj = 4;
+        let labCoarse = 15;
+        let labFine = 50;
+        let labLight = 22;
+        let labImgX = 55;
+        let labImgY = -45;
+        let labFoundAt4x = false;
+        let labSlideCracked = false;
+
+        // สถานะด่าน 3
+        let s3Idx = 0;
+        let s3CellX = 60;
+        let s3CellY = -60;
+
+        function loadProgress() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                if (Array.isArray(raw)) completedTasks = new Set(raw);
+            } catch (e) {}
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(completedTasks)));
+            } catch (e) {}
+            updateHeaderStars();
+        }
+
+        function renderStarsText(count) {
+            return '★'.repeat(Math.max(0, count)) + '☆'.repeat(Math.max(0, 3 - count));
+        }
+
+        function updateHeaderStars() {
+            const total = stageStars[1] + stageStars[2] + stageStars[3];
+            document.getElementById('headerStarsDisplay').textContent = `★ ${total}/9`;
+            document.getElementById('s1Stars').textContent = renderStarsText(stageStars[1]);
+            document.getElementById('s2Stars').textContent = renderStarsText(stageStars[2]);
+            document.getElementById('s3Stars').textContent = renderStarsText(stageStars[3]);
+        }
+
+        function switchStage(stageNum) {
+            currentStage = stageNum;
+            document.getElementById('stage1View').classList.toggle('hidden', stageNum !== 1);
+            document.getElementById('stage2View').classList.toggle('hidden', stageNum !== 2);
+            document.getElementById('stage3View').classList.toggle('hidden', stageNum !== 3);
+
+            document.querySelectorAll('.stage-nav-btn').forEach(btn => {
+                const isActive = Number(btn.dataset.stageBtn) === stageNum;
+                btn.className = isActive
+                    ? 'stage-nav-btn btn-tactile font-prompt text-xs font-bold py-1.5 px-2 rounded-xl bg-white text-teal-900 shadow-xs truncate'
+                    : 'stage-nav-btn btn-tactile font-prompt text-xs font-semibold py-1.5 px-2 rounded-xl bg-teal-800/60 text-teal-100 hover:bg-teal-700 truncate';
+            });
+
+            if (stageNum === 1) renderStage1();
+            else if (stageNum === 2) loadLabSlide(labSlideIdx);
+            else if (stageNum === 3) renderStage3();
+        }
+
+        // =====================================================================
+        // 4. ด่านที่ 1 : เตรียมความพร้อม (ส่วนประกอบกล้อง)
+        // =====================================================================
+        function renderStage1() {
+            const item = STAGE1_PARTS[s1Idx];
+            document.getElementById('s1Progress').textContent = `ข้อ ${s1Idx + 1} / ${STAGE1_PARTS.length}`;
+            document.getElementById('s1QuestionText').textContent = item.q;
+            document.getElementById('s1Feedback').classList.add('hidden');
+
+            // อัปเดตสีจุดมาร์กบน SVG
+            STAGE1_PARTS.forEach(p => {
+                const circle = document.getElementById(`hs-${p.id}`);
+                if (circle) {
+                    const isDone = completedTasks.has(`s1_${p.id}`);
+                    circle.setAttribute('fill', isDone ? '#10b981' : '#0d9488');
+                }
+            });
+
+            // สร้างปุ่มชื่อส่วนประกอบด้านขวา
+            const btnWrap = document.getElementById('s1PartButtons');
+            btnWrap.innerHTML = '';
+            STAGE1_PARTS.forEach(p => {
+                const isDone = completedTasks.has(`s1_${p.id}`);
+                const btn = document.createElement('button');
+                btn.onclick = () => answerStage1(p.id);
+                btn.className = `btn-tactile w-full text-left px-3 py-2.5 rounded-xl border-2 font-prompt font-semibold text-xs sm:text-sm flex items-center justify-between ${
+                    isDone ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-slate-50 hover:bg-teal-50 border-slate-200 text-slate-800'
+                }`;
+                btn.innerHTML = `<span><strong class="inline-block w-5 h-5 rounded-full bg-teal-600 text-white text-center text-xs leading-5 mr-2">${p.num}</strong>${p.name}</span>${isDone ? '<span class="text-emerald-600 font-bold">✓</span>' : ''}`;
+                btnWrap.appendChild(btn);
+            });
+        }
+
+        function answerStage1(chosenId) {
+            const target = STAGE1_PARTS[s1Idx];
+            const fb = document.getElementById('s1Feedback');
+
+            if (chosenId === target.id) {
+                playSuccessSound();
+                completedTasks.add(`s1_${target.id}`);
+                saveProgress();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-emerald-50 border-emerald-300 text-emerald-900';
+                fb.innerHTML = `<span class="text-lg">✅</span><span>ถูกต้อง! หมายเลข ${target.num} คือ <strong>${target.name}</strong></span>`;
+                fb.classList.remove('hidden');
+
+                setTimeout(() => {
+                    if (s1Idx < STAGE1_PARTS.length - 1) {
+                        s1Idx++;
+                        renderStage1();
+                    } else {
+                        // ผ่านครบ 7 ส่วน -> ไปด่าน 2 อัตโนมัติ
+                        switchStage(2);
+                    }
+                }, 700);
+            } else {
+                playErrorSound();
+                mistakeLog.partsWrong++;
+                if (stageStars[1] > 1) stageStars[1]--;
+                updateHeaderStars();
+
+                const wrongPart = STAGE1_PARTS.find(p => p.id === chosenId);
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-rose-50 border-rose-300 text-rose-900';
+                fb.innerHTML = `<span class="text-lg">❌</span><span>หมายเลข ${wrongPart.num} คือ "${wrongPart.name}" ยังไม่ตรงกับหน้าที่นี้ ลองสังเกตตำแหน่งใหม่อีกครั้งนะ!</span>`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        // =====================================================================
+        // 5. ด่านที่ 2 : ภารกิจส่องกล้อง (VIRTUAL LAB)
+        // =====================================================================
+        function renderSlideSelectorTabs() {
+            const wrap = document.getElementById('slideSelectorTabs');
+            wrap.innerHTML = '';
+            STAGE2_SLIDES.forEach((sl, idx) => {
+                const isDone = completedTasks.has(`s2_${sl.id}`);
+                const isCurr = idx === labSlideIdx;
+                const btn = document.createElement('button');
+                btn.onclick = () => loadLabSlide(idx);
+                btn.className = `btn-tactile flex-shrink-0 font-prompt text-xs font-bold px-2.5 py-1.5 rounded-xl border transition-all ${
+                    isCurr ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
+                    : isDone ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                }`;
+                btn.textContent = (isDone ? '✓ ' : '') + sl.shortName;
+                wrap.appendChild(btn);
+            });
+        }
+
+        function loadLabSlide(index) {
+            labSlideIdx = index;
+            const sl = STAGE2_SLIDES[index];
+
+            labObj = 4;
+            labCoarse = 12;
+            labFine = 50;
+            labLight = sl.startLight;
+            labImgX = sl.startX;
+            labImgY = sl.startY;
+            labFoundAt4x = false;
+            labSlideCracked = false;
+
+            document.getElementById('coarseSlider').value = labCoarse;
+            document.getElementById('fineSlider').value = labFine;
+            document.getElementById('lightSlider').value = labLight;
+            document.getElementById('crackedOverlay').classList.add('hidden');
+            document.getElementById('labAlertBanner').classList.add('hidden');
+
+            document.getElementById('labSlideName').textContent = sl.title;
+            document.getElementById('s2TargetBadge').textContent = `เป้าหมาย: ${sl.targetObj}x (${sl.targetObj * 10}เท่า)`;
+
+            renderSlideSelectorTabs();
+            updateObjectiveButtonsUI();
+            renderLabSpecimenSVG(sl.id);
+            updateViewfinderVisuals();
+        }
+
+        function showLabAlert(msg, type = 'warn') {
+            const box = document.getElementById('labAlertBanner');
+            box.className = type === 'error'
+                ? 'rounded-2xl p-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 border shadow-xs bg-rose-50 border-rose-300 text-rose-900'
+                : 'rounded-2xl p-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 border shadow-xs bg-amber-50 border-amber-300 text-amber-950';
+            box.innerHTML = `<span>${type === 'error' ? '⚠️' : '💡'}</span><span>${msg}</span>`;
+            box.classList.remove('hidden');
+        }
+
+        function selectObjective(newObj) {
+            if (labSlideCracked) return;
+            const sl = STAGE2_SLIDES[labSlideIdx];
+
+            // กติกาข้อ 1: ต้องเริ่มหาภาพและจัดให้อยู่ตรงกลางที่ 4x เสมอ!
+            if (newObj > 4 && !labFoundAt4x) {
+                playErrorSound();
+                mistakeLog.skip4x++;
+                showLabAlert('ควรเริ่มหาภาพที่กำลังขยายต่ำสุด (4x) ปรับโฟกัสให้พอเห็นชัด และเลื่อนให้อยู่ตรงกลางก่อนเปลี่ยนกำลังขยายสูง!', 'warn');
+                return;
+            }
+
+            playTone(440 + newObj * 5, 0.08, 'sine', 0.1);
+            labObj = newObj;
+            document.getElementById('labAlertBanner').classList.add('hidden');
+            updateObjectiveButtonsUI();
+            updateViewfinderVisuals();
+        }
+
+        function updateObjectiveButtonsUI() {
+            document.querySelectorAll('.obj-btn').forEach(btn => {
+                const val = Number(btn.dataset.obj);
+                const isSelected = val === labObj;
+                if (isSelected) {
+                    btn.className = val === 40
+                        ? 'obj-btn btn-tactile py-2.5 rounded-2xl font-prompt font-bold text-sm border-2 bg-rose-600 text-white border-rose-700 shadow-sm'
+                        : 'obj-btn btn-tactile py-2.5 rounded-2xl font-prompt font-bold text-sm border-2 bg-teal-600 text-white border-teal-700 shadow-sm';
+                } else {
+                    btn.className = 'obj-btn btn-tactile py-2.5 rounded-2xl font-prompt font-bold text-sm border-2 bg-slate-100 text-slate-700 border-slate-300';
+                }
+            });
+
+            document.getElementById('labTotalMag').textContent = `${labObj * 10}x`;
+            const coarseTag = document.getElementById('coarseWarningTag');
+            if (labObj === 40) {
+                coarseTag.textContent = '⛔ ห้ามหมุนที่ 40x! สไลด์จะแตก';
+                coarseTag.className = 'text-[10px] font-bold text-rose-600';
+            } else {
+                coarseTag.textContent = 'ใช้หาภาพที่ 4x / 10x';
+                coarseTag.className = 'text-[10px] text-slate-500';
+            }
+        }
+
+        function onCoarseInput(val) {
+            if (labSlideCracked) return;
+
+            // กติกาข้อ 2: ห้ามใช้ปุ่มปรับภาพหยาบที่ 40x!
+            if (labObj === 40) {
+                triggerSlideCrack();
+                return;
+            }
+
+            labCoarse = Number(val);
+            updateViewfinderVisuals();
+        }
+
+        function onFineInput(val) {
+            if (labSlideCracked) return;
+            labFine = Number(val);
+            updateViewfinderVisuals();
+        }
+
+        function onLightInput(val) {
+            if (labSlideCracked) return;
+            labLight = Number(val);
+            updateViewfinderVisuals();
+        }
+
+        // เลื่อนแผ่นสไลด์ (ภาพเคลื่อนที่สวนทางกับการเลื่อนสไลด์ตามหลักฟิสิกส์ของกล้องจุลทรรศน์)
+        function moveLabSlide(dx, dy) {
+            if (labSlideCracked) return;
+            playTone(320, 0.04, 'sine', 0.06);
+            const step = 12;
+            // เลื่อนสไลด์ขวา (+dx) -> ภาพเลื่อนซ้าย (-dx)
+            labImgX = Math.max(-95, Math.min(95, labImgX - dx * step));
+            labImgY = Math.max(-95, Math.min(95, labImgY - dy * step));
+            updateViewfinderVisuals();
+        }
+
+        function triggerSlideCrack() {
+            labSlideCracked = true;
+            mistakeLog.cracked40x++;
+            if (stageStars[2] > 1) stageStars[2]--;
+            updateHeaderStars();
+            playGlassCrackSound();
+
+            const vf = document.getElementById('viewfinderContainer');
+            vf.classList.add('animate-crack-shake');
+            document.getElementById('crackedOverlay').classList.remove('hidden');
+
+            setTimeout(() => {
+                vf.classList.remove('animate-crack-shake');
+                document.getElementById('crackModal').classList.remove('hidden');
+            }, 420);
+        }
+
+        function replaceCrackedSlide() {
+            document.getElementById('crackModal').classList.add('hidden');
+            loadLabSlide(labSlideIdx);
+        }
+
+        // คำนวณความเบลอ (Blur) ความสว่าง (Brightness) และขนาดภาพ (Scale) แบบ Real-time
+        function updateViewfinderVisuals() {
+            const sl = STAGE2_SLIDES[labSlideIdx];
+
+            // คำนวณความคลาดเคลื่อนโฟกัส (ซ่อนค่าเป้าหมายไว้ไม่ให้เด็กเห็นตัวเลข)
+            const coarseDiff = Math.abs(labCoarse - sl.targetCoarse);
+            const fineDiff = Math.abs(labFine - sl.targetFine);
+
+            // ที่ 4x ปุ่มหยาบมีผลมาก, ที่ 40x ปุ่มละเอียดมีผลชัดเจน
+            let blurPx = 0;
+            if (labObj === 4) {
+                blurPx = coarseDiff * 0.28 + fineDiff * 0.03;
+            } else if (labObj === 10) {
+                blurPx = coarseDiff * 0.35 + fineDiff * 0.09;
+            } else {
+                blurPx = coarseDiff * 0.45 + fineDiff * 0.22;
+            }
+            // ถ้าระยะห่างอยู่ในช่วง ±2.5 หน่วย ถือว่าคมชัดกริบ (0px)
+            if (blurPx < 1.1) blurPx = 0;
+
+            // ความสว่างจากไดอะแฟรม (ค่า 40-72 คือแสงพอดี)
+            const brightness = 0.22 + (labLight / 100) * 1.65;
+            const lightGood = labLight >= 38 && labLight <= 74;
+            const lightText = document.getElementById('lightStatusText');
+            if (labLight < 38) {
+                lightText.textContent = '🌑 มืดเกินไป (เปิดแสงเพิ่ม)';
+                lightText.className = 'text-[11px] font-bold text-slate-700 mb-2';
+            } else if (labLight > 74) {
+                lightText.textContent = '☀️ สว่างจ้าเกินไป (หรี่แสงลง)';
+                lightText.className = 'text-[11px] font-bold text-rose-600 mb-2';
+            } else {
+                lightText.textContent = '✅ แสงกำลังพอดี';
+                lightText.className = 'text-[11px] font-bold text-emerald-700 mb-2';
+            }
+
+            // ขนาดขยายตามเลนส์ใกล้วัตถุ
+            const scaleMap = { 4: 0.72, 10: 1.25, 40: 2.15 };
+            const scaleVal = scaleMap[labObj];
+
+            const specLayer = document.getElementById('specimenLayer');
+            specLayer.style.transform = `translate(${labImgX * (scaleVal / 0.72)}px, ${labImgY * (scaleVal / 0.72)}px) scale(${scaleVal})`;
+            specLayer.style.filter = `blur(${blurPx.toFixed(1)}px) brightness(${brightness.toFixed(2)})`;
+
+            const lightLayer = document.getElementById('viewfinderLightLayer');
+            lightLayer.style.filter = `brightness(${brightness.toFixed(2)})`;
+
+            // เช็กความคืบหน้าขั้นตอน 4x -> ตรงกลาง -> แสงพอดี
+            const isCentered = Math.hypot(labImgX, labImgY) <= 22;
+            if (labObj === 4 && blurPx <= 2.2 && isCentered) {
+                labFoundAt4x = true;
+            }
+
+            const chk4x = document.getElementById('chkStep4x');
+            chk4x.className = labFoundAt4x
+                ? 'bg-emerald-600 text-white font-bold rounded-xl py-1.5 px-1 border border-emerald-400'
+                : 'bg-slate-800 text-slate-300 rounded-xl py-1.5 px-1 border border-slate-700';
+            chk4x.textContent = labFoundAt4x ? '✓ หาภาพที่ 4x' : '1. หาภาพที่ 4x';
+
+            const chkCenter = document.getElementById('chkStepCenter');
+            chkCenter.className = isCentered
+                ? 'bg-emerald-600 text-white font-bold rounded-xl py-1.5 px-1 border border-emerald-400'
+                : 'bg-slate-800 text-slate-300 rounded-xl py-1.5 px-1 border border-slate-700';
+            chkCenter.textContent = isCentered ? '✓ อยู่ตรงกลาง' : '2. จัดตรงกลาง';
+
+            const chkLight = document.getElementById('chkStepLight');
+            chkLight.className = lightGood
+                ? 'bg-emerald-600 text-white font-bold rounded-xl py-1.5 px-1 border border-emerald-400'
+                : 'bg-slate-800 text-slate-300 rounded-xl py-1.5 px-1 border border-slate-700';
+            chkLight.textContent = lightGood ? '✓ แสงพอดี' : '3. ปรับแสง';
+        }
+
+        function captureSlidePhoto() {
+            if (labSlideCracked) return;
+            const sl = STAGE2_SLIDES[labSlideIdx];
+
+            // ตรวจ 4 เงื่อนไข: กำลังขยายตรงโจทย์, แสงพอดี, อยู่ตรงกลาง, ภาพคมชัด
+            if (labObj !== sl.targetObj) {
+                playErrorSound();
+                showLabAlert(`โจทย์สั่งให้ถ่ายภาพที่เลนส์ ${sl.targetObj}x (กำลังขยายรวม ${sl.targetObj * 10}x) ตอนนี้ยังอยู่ที่ ${labObj}x อยู่เลย!`, 'warn');
+                return;
+            }
+
+            if (labLight < 38 || labLight > 74) {
+                playErrorSound();
+                mistakeLog.lightWrong++;
+                showLabAlert(labLight < 38 ? 'ภาพมืดเกินไป! กรุณาเลื่อนแถบปรับแสง (ไดอะแฟรม) ให้สว่างขึ้นก่อนถ่ายภาพ' : 'ภาพสว่างจ้าขาวโพลนเกินไป! กรุณาหรี่แสงไดอะแฟรมลงก่อนถ่ายภาพ', 'warn');
+                return;
+            }
+
+            const isCentered = Math.hypot(labImgX, labImgY) <= 22;
+            if (!isCentered) {
+                playErrorSound();
+                showLabAlert('วัตถุยังหลุดจากจุดศูนย์กลาง! ใช้ปุ่ม D-Pad เลื่อนแผ่นสไลด์ดึงภาพมาไว้ตรงกากบาทกลางวงกลมก่อนนะ', 'warn');
+                return;
+            }
+
+            const coarseDiff = Math.abs(labCoarse - sl.targetCoarse);
+            const fineDiff = Math.abs(labFine - sl.targetFine);
+            const isSharp = (labObj === 10 && coarseDiff <= 4 && fineDiff <= 14) ||
+                            (labObj === 40 && coarseDiff <= 4 && fineDiff <= 7);
+
+            if (!isSharp) {
+                playErrorSound();
+                showLabAlert(labObj === 40
+                    ? 'ภาพยังเบลออยู่! ลองค่อยๆ เลื่อน "ปุ่มปรับภาพละเอียด (สีฟ้า)" จนภาพคมกริบที่สุดแล้วค่อยกดถ่ายภาพนะ'
+                    : 'ภาพยังเบลออยู่! ลองปรับโฟกัสให้คมชัดที่สุดด้วยตาเปล่าก่อนกดถ่ายภาพนะ', 'warn');
+                return;
+            }
+
+            // ถ่ายภาพสำเร็จ!
+            playSuccessSound();
+            const flash = document.getElementById('cameraFlashOverlay');
+            flash.classList.remove('hidden');
+            flash.classList.add('flash-effect');
+            setTimeout(() => {
+                flash.classList.add('hidden');
+                flash.classList.remove('flash-effect');
+            }, 450);
+
+            completedTasks.add(`s2_${sl.id}`);
+            saveProgress();
+            renderSlideSelectorTabs();
+
+            document.getElementById('photoModalTitle').textContent = `${sl.title} (กำลังขยายรวม ${sl.targetObj * 10}x)`;
+            document.getElementById('photoModalDesc').textContent = sl.desc;
+            document.getElementById('photoModalNextBtn').textContent =
+                labSlideIdx < STAGE2_SLIDES.length - 1 ? 'ส่องสไลด์แผ่นถัดไป →' : 'ไปลุยด่านที่ 3 (กำลังขยาย & ทิศทาง) →';
+            document.getElementById('photoSuccessModal').classList.remove('hidden');
+        }
+
+        function nextSlideAfterPhoto() {
+            document.getElementById('photoSuccessModal').classList.add('hidden');
+            if (labSlideIdx < STAGE2_SLIDES.length - 1) {
+                loadLabSlide(labSlideIdx + 1);
+            } else {
+                switchStage(3);
+            }
+        }
+
+        // วาดภาพตัวอย่างสไลด์ด้วย SVG
+        function renderLabSpecimenSVG(slideId) {
+            const svg = document.getElementById('specimenSvg');
+            if (slideId === 'letter_e') {
+                // ตัวอักษร e กลับหัว 180 องศาเหมือนส่องกล้องจริง
+                svg.innerHTML = `
+                    <g transform="translate(120,120) rotate(180)">
+                        <text x="0" y="22" text-anchor="middle" fill="#0f172a" font-family="Georgia, serif" font-weight="bold" font-size="78">e</text>
+                    </g>
+                `;
+            } else if (slideId === 'onion') {
+                // เซลล์เยื่อหอม (สี่เหลี่ยมเรียงคล้ายอิฐ + นิวเคลียสสีม่วง)
+                let cells = '';
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 3; c++) {
+                        const x = 45 + c * 50 + (r % 2 === 1 ? 15 : 0);
+                        const y = 72 + r * 32;
+                        cells += `
+                            <rect x="${x}" y="${y}" width="48" height="30" rx="4" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2" opacity="0.9"/>
+                            <circle cx="${x + 24}" cy="${y + 15}" r="4.5" fill="#581c87"/>
+                        `;
+                    }
+                }
+                svg.innerHTML = cells;
+            } else if (slideId === 'hydrilla') {
+                // เซลล์สาหร่ายหางกระรอก (สีเขียว + เม็ดคลอโรพลาสต์)
+                let cells = '';
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 3; c++) {
+                        const x = 52 + c * 46;
+                        const y = 74 + r * 30;
+                        cells += `
+                            <rect x="${x}" y="${y}" width="44" height="28" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+                            <circle cx="${x + 12}" cy="${y + 10}" r="3.2" fill="#16a34a"/>
+                            <circle cx="${x + 26}" cy="${y + 8}" r="3.2" fill="#16a34a"/>
+                            <circle cx="${x + 34}" cy="${y + 18}" r="3.2" fill="#16a34a"/>
+                            <circle cx="${x + 16}" cy="${y + 20}" r="3.2" fill="#16a34a"/>
+                        `;
+                    }
+                }
+                svg.innerHTML = cells;
+            } else if (slideId === 'cheek') {
+                // เซลล์เยื่อบุข้างแก้ม (รูปทรงกลมรีอิสระ ติดสีเมทิลีนบลู)
+                svg.innerHTML = `
+                    <g opacity="0.92">
+                        <path d="M90 95 Q115 75 135 95 Q148 118 125 132 Q95 140 85 115 Z" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/>
+                        <circle cx="114" cy="110" r="6" fill="#1d4ed8"/>
+                        <path d="M128 115 Q155 100 168 125 Q172 152 145 155 Q122 150 128 115 Z" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2"/>
+                        <circle cx="147" cy="132" r="6" fill="#1e3a8a"/>
+                        <path d="M72 128 Q95 118 108 140 Q105 165 82 162 Q65 150 72 128 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+                        <circle cx="88" cy="144" r="5" fill="#1d4ed8"/>
+                    </g>
+                `;
+            }
+        }
+
+        // =====================================================================
+        // 6. ด่านที่ 3 : คำนวณกำลังขยาย (A) & ทิศทางภาพเสมือนหัวกลับ (B)
+        // =====================================================================
+        function renderStage3() {
+            const q = STAGE3_QUESTIONS[s3Idx];
+            document.getElementById('s3Progress').textContent = `ข้อ ${s3Idx + 1} / ${STAGE3_QUESTIONS.length}`;
+            document.getElementById('s3Feedback').classList.add('hidden');
+
+            if (q.type === 'mag') {
+                document.getElementById('s3SubBadge').textContent = 'ภารกิจ A : คำนวณกำลังขยายรวม';
+                document.getElementById('s3Title').textContent = 'คำนวณกำลังขยายของกล้องจุลทรรศน์';
+                document.getElementById('s3PartA').classList.remove('hidden');
+                document.getElementById('s3PartB').classList.add('hidden');
+
+                document.getElementById('s3EyeVal').textContent = `${q.eye}x`;
+                document.getElementById('s3ObjVal').textContent = `${q.obj}x`;
+
+                const wrap = document.getElementById('s3MagChoices');
+                wrap.innerHTML = '';
+                q.choices.forEach(val => {
+                    const btn = document.createElement('button');
+                    btn.onclick = () => answerStage3Mag(val);
+                    btn.className = 'btn-tactile py-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 border-2 border-slate-200 hover:border-indigo-400 font-prompt font-bold text-xl text-slate-800 shadow-2xs';
+                    btn.textContent = `${val} เท่า (${val}x)`;
+                    wrap.appendChild(btn);
+                });
+            } else {
+                document.getElementById('s3SubBadge').textContent = 'ภารกิจ B : ทิศทางภาพเสมือนหัวกลับ';
+                document.getElementById('s3Title').textContent = 'เลื่อนสไลด์สวนทางเพื่อดึงเซลล์เข้าจุดกลาง';
+                document.getElementById('s3PartA').classList.add('hidden');
+                document.getElementById('s3PartB').classList.remove('hidden');
+
+                s3CellX = q.startX;
+                s3CellY = q.startY;
+                document.getElementById('s3DirInstruction').textContent = q.label;
+                updateStage3CellPos();
+            }
+        }
+
+        function answerStage3Mag(val) {
+            const q = STAGE3_QUESTIONS[s3Idx];
+            const fb = document.getElementById('s3Feedback');
+
+            if (val === q.ans) {
+                playSuccessSound();
+                completedTasks.add(q.id);
+                saveProgress();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-emerald-50 border-emerald-300 text-emerald-900';
+                fb.innerHTML = `<span>✅</span><span>ถูกต้อง! ${q.eye}x × ${q.obj}x = <strong>${q.ans} เท่า (${q.ans}x)</strong></span>`;
+                fb.classList.remove('hidden');
+
+                setTimeout(() => advanceStage3(), 750);
+            } else {
+                playErrorSound();
+                mistakeLog.magWrong++;
+                if (stageStars[3] > 1) stageStars[3]--;
+                updateHeaderStars();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-rose-50 border-rose-300 text-rose-900';
+                fb.innerHTML = `<span>❌</span><span>ยังไม่ถูกนะ! อย่าลืมนำกำลังขยายมา <strong>คูณกัน</strong> (ไม่ใช่บวกกัน): ${q.eye} × ${q.obj} ได้เท่าไรลองคิดใหม่!</span>`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function updateStage3CellPos() {
+            const el = document.getElementById('s3CellTarget');
+            el.style.transform = `translate(${s3CellX}px, ${s3CellY}px)`;
+        }
+
+        function pressStage3Dir(dx, dy) {
+            const q = STAGE3_QUESTIONS[s3Idx];
+            const fb = document.getElementById('s3Feedback');
+
+            // ระยะห่างจากจุดศูนย์กลางก่อนขยับ
+            const distBefore = Math.hypot(s3CellX, s3CellY);
+            // ภาพเคลื่อนที่ตรงข้ามกับการเลื่อนสไลด์: เลื่อนสไลด์ (+dx, +dy) -> ภาพขยับ (-dx, -dy)
+            const nextX = Math.max(-85, Math.min(85, s3CellX - dx * 30));
+            const nextY = Math.max(-85, Math.min(85, s3CellY - dy * 30));
+            const distAfter = Math.hypot(nextX, nextY);
+
+            s3CellX = nextX;
+            s3CellY = nextY;
+            updateStage3CellPos();
+
+            if (distAfter < 10) {
+                playSuccessSound();
+                completedTasks.add(q.id);
+                saveProgress();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-emerald-50 border-emerald-300 text-emerald-900';
+                fb.innerHTML = `<span>🎯</span><span>ยอดเยี่ยม! ดึงเซลล์กลับมาอยู่จุดกึ่งกลางได้สำเร็จแล้ว!</span>`;
+                fb.classList.remove('hidden');
+                setTimeout(() => advanceStage3(), 800);
+            } else if (distAfter > distBefore) {
+                playErrorSound();
+                mistakeLog.dirWrong++;
+                if (stageStars[3] > 1) stageStars[3]--;
+                updateHeaderStars();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-rose-50 border-rose-300 text-rose-900';
+                fb.innerHTML = `<span>🧭</span><span>ภาพยิ่งหนีออกนอกกรอบ! จำไว้ว่าภาพจะวิ่ง <strong>สวนทาง</strong> กับการเลื่อนสไลด์ (ถ้าภาพอยู่ขวา ให้กดเลื่อนสไลด์ไปทางขวา)</span>`;
+                fb.classList.remove('hidden');
+            } else {
+                playTone(480, 0.06, 'sine', 0.08);
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 border bg-sky-50 border-sky-200 text-sky-900';
+                fb.innerHTML = `<span>👍</span><span>มาถูกทางแล้ว! ขยับต่ออีกนิดให้เข้าวงกลมสีเขียวตรงกลาง</span>`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function advanceStage3() {
+            if (s3Idx < STAGE3_QUESTIONS.length - 1) {
+                s3Idx++;
+                renderStage3();
+            } else {
+                openSummaryModal();
+            }
+        }
+
+        // =====================================================================
+        // 7. หน้าต่างสรุปผลท้ายเกม & วิเคราะห์จุดที่พลาดบ่อย
+        // =====================================================================
+        function openSummaryModal() {
+            const s1Done = STAGE1_PARTS.filter(p => completedTasks.has(`s1_${p.id}`)).length;
+            const s2Done = STAGE2_SLIDES.filter(s => completedTasks.has(`s2_${s.id}`)).length;
+            const s3Done = STAGE3_QUESTIONS.filter(q => completedTasks.has(q.id)).length;
+
+            document.getElementById('sumS1Stars').textContent = renderStarsText(stageStars[1]);
+            document.getElementById('sumS2Stars').textContent = renderStarsText(stageStars[2]);
+            document.getElementById('sumS3Stars').textContent = renderStarsText(stageStars[3]);
+
+            document.getElementById('sumS1Count').textContent = `${s1Done}/${STAGE1_PARTS.length} ข้อ`;
+            document.getElementById('sumS2Count').textContent = `${s2Done}/${STAGE2_SLIDES.length} สไลด์`;
+            document.getElementById('sumS3Count').textContent = `${s3Done}/${STAGE3_QUESTIONS.length} ข้อ`;
+
+            const list = document.getElementById('mistakeSummaryList');
+            const items = [];
+
+            if (mistakeLog.cracked40x > 0) {
+                items.push(`💥 <strong>ลืมเปลี่ยนเป็นปุ่มปรับภาพละเอียดตอนใช้เลนส์ 40x</strong> (ทำสไลด์แตก ${mistakeLog.cracked40x} ครั้ง) — ในห้องแล็บจริงห้ามหมุนปุ่มปรับภาพหยาบที่ 40x เด็ดขาด!`);
+            }
+            if (mistakeLog.skip4x > 0) {
+                items.push(`🔭 <strong>ข้ามไปใช้เลนส์กำลังขยายสูงก่อนหาภาพที่ 4x</strong> (${mistakeLog.skip4x} ครั้ง) — ควรเริ่มหาภาพที่ 4x และจัดตรงกลางก่อนเสมอ`);
+            }
+            if (mistakeLog.dirWrong > 0) {
+                items.push(`🧭 <strong>ยังสับสนทิศทางการเลื่อนสไลด์</strong> (${mistakeLog.dirWrong} ครั้ง) — ภาพในกล้องจะเคลื่อนที่สวนทางกับทิศที่มือเลื่อนสไลด์`);
+            }
+            if (mistakeLog.lightWrong > 0) {
+                items.push(`☀️ <strong>ยังปรับแสงไดอะแฟรมไม่พอดี</strong> (${mistakeLog.lightWrong} ครั้ง) — ควรกะแสงไม่ให้มืดหรือสว่างจ้าเกินไป`);
+            }
+            if (mistakeLog.partsWrong > 0) {
+                items.push(`🔬 <strong>สับสนหน้าที่ส่วนประกอบกล้องจุลทรรศน์</strong> (${mistakeLog.partsWrong} ครั้ง) — ลองทบทวนด่านที่ 1 อีกรอบ`);
+            }
+            if (mistakeLog.magWrong > 0) {
+                items.push(`✖️ <strong>คำนวณกำลังขยายรวมผิด</strong> (${mistakeLog.magWrong} ครั้ง) — จำสูตร: เลนส์ใกล้ตา × เลนส์ใกล้วัตถุ`);
+            }
+
+            if (items.length === 0) {
+                list.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-emerald-900 font-semibold">🌟 ยอดเยี่ยมมาก! ยังไม่พบข้อผิดพลาดด้านความปลอดภัยและขั้นตอนการใช้กล้องเลย</div>`;
+            } else {
+                list.innerHTML = items.map(txt => `<div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-slate-800 leading-relaxed">${txt}</div>`).join('');
+            }
+
+            document.getElementById('summaryModal').classList.remove('hidden');
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summaryModal').classList.add('hidden');
+        }
+
+        function resetAllGameProgress() {
+            completedTasks.clear();
+            stageStars = { 1: 3, 2: 3, 3: 3 };
+            mistakeLog = { partsWrong: 0, skip4x: 0, cracked40x: 0, lightWrong: 0, magWrong: 0, dirWrong: 0 };
+            s1Idx = 0;
+            labSlideIdx = 0;
+            s3Idx = 0;
+            saveProgress();
+            closeSummaryModal();
+            switchStage(1);
+        }
+
+        // เริ่มต้นเกมเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        window.onload = function() {
+            try {
+                const rawProfile = localStorage.getItem('science_game_hub_student_profile');
+                if (rawProfile) {
+                    const p = JSON.parse(rawProfile);
+                    const tag = document.getElementById('playerTag');
+                    if (tag && p.name) {
+                        tag.textContent = `🧑‍🎓 ${p.name} (${p.grade} เลขที่ ${p.number})`;
+                    }
+                }
+            } catch (e) {}
+            loadProgress();
+            updateHeaderStars();
+            switchStage(1);
+        };
+    </script>
+</body>
+</html>

@@ -861,8 +861,22 @@
                 path: 'm1/g01-separation.html'
             },
             {
-                id: 'cell-structure-m1',
+                id: 'microscope-m1',
                 code: 'M1-02',
+                grade: 'ม.1',
+                subject: 'หน่วยพื้นฐานของสิ่งมีชีวิต',
+                title: 'ปฏิบัติการกล้องจุลทรรศน์เสมือนจริง',
+                description: 'ฝึกใช้กล้องจุลทรรศน์ครบ 3 ด่าน: รู้จักส่วนประกอบ ส่องสไลด์จริงพร้อมกฎความปลอดภัย 40x และคำนวณกำลังขยายรวม',
+                icon: '🔬',
+                colorGradient: 'from-emerald-600 to-teal-600',
+                badgeBg: 'bg-emerald-100 text-emerald-800',
+                totalLevels: 18,
+                status: 'ready',
+                path: 'm1/g02-microscope.html'
+            },
+            {
+                id: 'cell-structure-m1',
+                code: 'M1-03',
                 grade: 'ม.1',
                 subject: 'หน่วยพื้นฐานของสิ่งมีชีวิต',
                 title: 'สำรวจโครงสร้างเซลล์พืชและเซลล์สัตว์',
@@ -872,7 +886,7 @@
                 badgeBg: 'bg-emerald-100 text-emerald-800',
                 totalLevels: 12,
                 status: 'coming_soon',
-                path: 'm1/g02-cell.html'
+                path: 'm1/g03-cell.html'
             },
             {
                 id: 'body-systems-m2',
@@ -1826,16 +1840,16 @@
             const searchInput = document.getElementById('hubSearchInput');
             const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
-            const filteredGames = GAME_CATALOG.filter(game => {
-                const matchGrade = currentGradeFilter === 'all' || game.grade === currentGradeFilter;
-                const matchKeyword = !keyword ||
-                    game.title.toLowerCase().includes(keyword) ||
-                    game.subject.toLowerCase().includes(keyword) ||
-                    (game.code && game.code.toLowerCase().includes(keyword));
-                return matchGrade && matchKeyword;
+            let totalExternalStars = 0;
+            GAME_CATALOG.forEach(g => {
+                if (g.path && g.status === 'ready') {
+                    try {
+                        const ext = JSON.parse(localStorage.getItem(`sci_game_${g.id}`) || '[]');
+                        if (Array.isArray(ext)) totalExternalStars += ext.length;
+                    } catch (e) {}
+                }
             });
-
-            const totalStarsEarned = completedLevels.size + forceCompletedLevels.size;
+            const totalStarsEarned = completedLevels.size + forceCompletedLevels.size + totalExternalStars;
             document.getElementById('hubGameCount').textContent = `แสดง ${filteredGames.length} รายการ`;
             document.getElementById('hubTotalStars').textContent = `${totalStarsEarned} ดาว`;
 
