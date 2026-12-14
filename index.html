@@ -63,31 +63,31 @@
     <!-- ===================================================================== -->
     <!-- มุมมองที่ 1 : หน้าศูนย์รวมเกมหลัก (GAME HUB LOBBY)                      -->
     <!-- ===================================================================== -->
-    <div id="hubView" class="flex-1 flex flex-col pb-12">
-        <!-- แถบหัวเรื่องของศูนย์รวมเกม -->
-        <header class="bg-gradient-to-br from-indigo-700 via-blue-700 to-cyan-600 text-white shadow-lg">
-            <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-center gap-3.5">
-                        <div class="bg-white/20 backdrop-blur-xs p-3 rounded-2xl border border-white/30 shadow-inner">
-                            <span class="text-3xl sm:text-4xl">🔬</span>
-                        </div>
-                        <div>
-                            <div class="inline-block bg-amber-300 text-indigo-950 font-prompt font-bold text-xs px-2.5 py-0.5 rounded-full mb-1">
-                                ห้องเรียนวิทยาศาสตร์ยุคใหม่
+                    <!-- กล่องสรุปความคืบหน้ารวมทุกเกม + บัญชีผู้ใช้งาน -->
+                    <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                        <!-- ปุ่มโปรไฟล์นักเรียน / เข้าสู่ระบบ -->
+                        <button onclick="openAuthModal()" class="btn-tactile bg-white/15 hover:bg-white/25 backdrop-blur-xs border border-white/30 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 text-left transition-all">
+                            <span class="text-xl bg-white/20 w-9 h-9 rounded-xl flex items-center justify-center">🧑‍🎓</span>
+                            <div>
+                                <div id="hubUserDisplayName" class="font-prompt font-bold text-xs sm:text-sm text-white leading-tight">ยังไม่ได้ลงทะเบียน</div>
+                                <div id="hubUserDisplayMeta" class="text-[11px] text-amber-200 font-medium">แตะเพื่อสมัคร / เข้าสู่ระบบ</div>
                             </div>
-                            <h1 class="text-xl sm:text-3xl font-bold leading-tight">ศูนย์รวมเกมวิทยาศาสตร์</h1>
-                            <p class="text-xs sm:text-sm text-blue-100 mt-0.5">เลือกหมวดหมู่ตามระดับชั้น แล้วกดเข้าเล่นได้ทันที</p>
-                        </div>
-                    </div>
+                        </button>
 
-                    <!-- กล่องสรุปความคืบหน้ารวมทุกเกม -->
-                    <div class="bg-white/15 backdrop-blur-xs border border-white/25 rounded-2xl px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
-                        <div class="text-2xl">🏆</div>
-                        <div>
-                            <div class="text-[11px] text-blue-100 font-medium">ความสำเร็จสะสม</div>
-                            <div id="hubTotalStars" class="font-prompt font-bold text-base sm:text-lg text-yellow-300">0 ดาว</div>
+                        <!-- กล่องคะแนนรวม -->
+                        <div class="bg-white/15 backdrop-blur-xs border border-white/25 rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
+                            <div class="text-xl">🏆</div>
+                            <div>
+                                <div class="text-[11px] text-blue-100 font-medium">ดาวสะสม</div>
+                                <div id="hubTotalStars" class="font-prompt font-bold text-sm sm:text-base text-yellow-300 leading-tight">0 ดาว</div>
+                            </div>
                         </div>
+
+                        <!-- ปุ่มดูคะแนนนักเรียนทั้งห้อง (โหมดครู) -->
+                        <button onclick="openTeacherDashboard()" class="btn-tactile bg-amber-300 hover:bg-amber-400 text-indigo-950 font-prompt font-bold text-xs px-3 py-2.5 rounded-2xl shadow-sm flex items-center gap-1.5">
+                            <span>👩‍🏫</span>
+                            <span class="hidden md:inline">กระดานคะแนนครู</span>
+                        </button>
                     </div>
                 </div>
 
@@ -227,7 +227,10 @@
                         <span>💡</span> คำใบ้
                     </button>
                     <button onclick="resetCurrentLevel()" class="btn-tactile flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-prompt font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 shadow-sm">
-                        <span>↺</span> รีเซ็ต
+                        <span>↺</span> รีเซ็ตข้อนี้
+                    </button>
+                    <button onclick="openResetChemConfirm()" class="btn-tactile flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-prompt font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-rose-200 shadow-sm">
+                        <span>🗑️</span> ล้างค่าทั้งหมด
                     </button>
                 </div>
             </div>
@@ -279,139 +282,15 @@
                         <div id="productsContainer" class="flex flex-wrap items-stretch justify-center gap-2"></div>
                     </div>
                 </div>
-            </section>
 
-            <!-- ส่วนที่ 2: ตารางเปรียบเทียบจำนวนอะตอมแบบเรียลไทม์ -->
-            <section class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h3 class="font-prompt font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
-                        <span>⚖️</span> ตารางเปรียบเทียบจำนวนอะตอม (ซ้าย vs ขวา)
-                    </h3>
-                    <span id="overallBalanceTag" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700">
-                        ยังไม่สมดุล
-                    </span>
-                </div>
-
-                <div id="atomTrackerList" class="space-y-2.5"></div>
-
-                <div id="atomLegend" class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
-            </section>
-        </main>
-
-        <!-- แถบควบคุมด้านล่าง -->
-        <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-xs border-t border-slate-200 py-2.5 px-3 z-20">
-            <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-                <button id="prevBtn" onclick="changeLevel(-1)" class="btn-tactile flex-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-prompt font-semibold py-2.5 px-4 rounded-xl text-sm border border-slate-300">
-                    ← ข้อก่อนหน้า
-                </button>
-                <button id="nextBtn" onclick="changeLevel(1)" class="btn-tactile flex-1 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white font-prompt font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm">
-                    ข้อถัดไป →
-                </button>
-            </div>
-        </footer>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- มุมมองที่ 3 : เกมเวกเตอร์ของแรง ม.2 (GAME 2 : FORCE VECTOR M2)         -->
-    <!-- ===================================================================== -->
-    <div id="gameForceView" class="hidden flex-1 flex flex-col pb-24">
-        <!-- แถบหัวเรื่องของเกมเวกเตอร์ของแรง -->
-        <header class="bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-md sticky top-0 z-30">
-            <div class="max-w-3xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <button onclick="backToHub()" class="btn-tactile flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white font-prompt font-semibold text-xs sm:text-sm px-2.5 py-1.5 rounded-xl border border-white/30">
-                        <span>←</span> <span>หน้าหลัก</span>
+                <!-- ปุ่มกดส่งคำตอบ (กดส่งแล้วค่อยตรวจและเฉลย) -->
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-2.5">
+                    <button onclick="submitChemAnswer()" class="btn-tactile w-full sm:flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:opacity-95 text-white font-prompt font-bold py-3 px-5 rounded-xl text-base shadow-md flex items-center justify-center gap-2">
+                        <span>✓</span> <span>ส่งคำตอบตรวจสมการ</span>
                     </button>
-                    <div class="border-l border-orange-300/40 pl-2">
-                        <div class="flex items-center gap-1.5">
-                            <span class="bg-yellow-300 text-orange-950 font-prompt font-bold text-[10px] px-1.5 py-0.2 rounded">ม.2</span>
-                            <h1 class="text-sm sm:text-base font-bold leading-tight">เวกเตอร์ของแรง (4 ทิศ)</h1>
-                        </div>
-                        <p class="text-[11px] text-orange-100 hidden sm:block">รวมแรงลัพธ์ตามทิศ เหนือ • ใต้ • ออก • ตก</p>
-                    </div>
-                </div>
-
-                <!-- คะแนนสะสมเกมเวกเตอร์ -->
-                <div class="flex items-center gap-1.5 bg-orange-900/40 px-3 py-1.5 rounded-full border border-orange-300/30">
-                    <span class="text-yellow-300 text-sm">★</span>
-                    <span id="forceScoreDisplay" class="font-prompt font-bold text-xs sm:text-sm">0 / 15</span>
-                </div>
-            </div>
-
-            <!-- แถบเลือกด่าน 1 - 15 -->
-            <div class="bg-orange-800/50 border-t border-orange-400/30">
-                <div id="forceLevelSelector" class="max-w-3xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    <!-- ปุ่มด่านสร้างด้วย JavaScript -->
-                </div>
-            </div>
-        </header>
-
-        <!-- พื้นที่เนื้อหาหลักเกมเวกเตอร์ของแรง -->
-        <main class="flex-1 max-w-3xl w-full mx-auto px-3 pt-3 space-y-3">
-            <!-- กล่องข้อมูลด่าน + คำใบ้ -->
-            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span id="forceLevelBadge" class="bg-orange-100 text-orange-800 font-prompt font-bold text-xs px-2.5 py-0.5 rounded-full">ด่านที่ 1/15</span>
-                        <span id="forceDiffBadge" class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-2 py-0.5 rounded-full">ทิศทางเดียวกัน</span>
-                    </div>
-                    <h2 id="forceTitle" class="text-base sm:text-lg font-bold text-slate-800 mt-1">ช่วยกันดันกล่องไปทางทิศตะวันออก</h2>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <button onclick="toggleForceHint()" class="btn-tactile flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-prompt font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-amber-300 shadow-sm">
-                        <span>💡</span> คำใบ้
+                    <button onclick="pickRandomLevel()" class="btn-tactile w-full sm:w-auto bg-amber-100 hover:bg-amber-200 text-amber-950 font-prompt font-bold py-3 px-4 rounded-xl text-sm border border-amber-300 flex items-center justify-center gap-1.5">
+                        <span>🎲</span> <span>สุ่มข้อถัดไป</span>
                     </button>
-                    <button onclick="resetForceLevel()" class="btn-tactile flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-prompt font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 shadow-sm">
-                        <span>↺</span> ล้างค่า
-                    </button>
-                </div>
-            </div>
-
-            <!-- กล่องคำใบ้ -->
-            <div id="forceHintBox" class="hidden bg-amber-50 border-l-4 border-amber-500 rounded-r-xl p-3 text-sm text-amber-950 shadow-sm">
-                <div class="font-bold font-prompt text-amber-800 mb-0.5">💡 แนวคิดการบวกลบเวกเตอร์ของแรง:</div>
-                <p id="forceHintText" class="leading-relaxed"></p>
-            </div>
-
-            <!-- กล่องแจ้งเตือนเมื่อตอบผิด -->
-            <div id="forceFeedbackBanner" class="hidden rounded-2xl p-3 text-sm font-semibold flex items-center gap-2.5 shadow-sm border bg-rose-50 border-rose-300 text-rose-900">
-                <span class="text-xl">🤔</span>
-                <span id="forceFeedbackMsg"></span>
-            </div>
-
-            <!-- ส่วนที่ 1 : กระดานภาพเข็มทิศและลูกศรเวกเตอร์ของแรง (SVG Interactive Canvas) -->
-            <section class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200">
-                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2 pb-1.5 border-b border-slate-100">
-                    <span>สังเกตลูกศรแรงที่กระทำต่อวัตถุ (1 ช่องตาราง = 1 นิวตัน)</span>
-                    <span class="text-orange-700 font-prompt">N = นิวตัน</span>
-                </div>
-
-                <div class="flex flex-col md:flex-row items-center gap-4">
-                    <!-- ภาพเวกเตอร์บนเข็มทิศ 4 ทิศ -->
-                    <div class="w-full max-w-[330px] aspect-square mx-auto bg-slate-50 rounded-2xl border-2 border-slate-200 p-2 relative flex items-center justify-center">
-                        <svg id="forceVectorSvg" viewBox="0 0 320 320" class="w-full h-full overflow-visible">
-                            <!-- เส้นตารางและลูกศรเวกเตอร์จะถูกวาดด้วย JavaScript -->
-                        </svg>
-                    </div>
-
-                    <!-- รายการแรงย่อยแต่ละตัวที่กระทำ -->
-                    <div class="flex-1 w-full space-y-2">
-                        <div class="font-prompt font-bold text-xs sm:text-sm text-slate-700 mb-1">
-                            รายการแรงที่กระทำต่อวัตถุ:
-                        </div>
-                        <div id="forceListContainer" class="space-y-2">
-                            <!-- การ์ดแสดงแรงย่อยแต่ละตัว -->
-                        </div>
-
-                        <!-- กล่องสรุปหลักการสั้นๆ -->
-                        <div class="mt-3 bg-orange-50/80 border border-orange-200 rounded-xl p-2.5 text-xs text-slate-700 space-y-1">
-                            <div class="font-prompt font-bold text-orange-900">📌 หลักจำง่ายๆ:</div>
-                            <div>• แรงไป <strong>ทิศเดียวกัน</strong> → นำขนาดมา <strong>บวกกัน (+)</strong></div>
-                            <div>• แรงไป <strong>ทิศตรงข้ามกัน</strong> → นำขนาดมา <strong>ลบกัน (−)</strong> ทิศตามแรงที่มากกว่า</div>
-                            <div>• ถ้าแรงซ้าย-ขวา หรือ บน-ล่าง เท่ากันพอดี → แรงลัพธ์ = <strong>0 N (หยุดนิ่ง)</strong></div>
-                        </div>
-                    </div>
                 </div>
             </section>
 
@@ -528,33 +407,23 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- หน้าต่างแสดงความยินดีสำหรับเกมเวกเตอร์ของแรง ม.2 (FORCE SUCCESS MODAL) -->
+    <!-- หน้าต่างยืนยันการล้างค่าการเล่นทั้งหมดของเกมดุลสมการเคมี (RESET MODAL) -->
     <!-- ===================================================================== -->
-    <div id="forceSuccessModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="modal-enter bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-orange-400">
-            <div class="w-16 h-16 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mx-auto mb-3 text-4xl shadow-inner">
-                🧭
+    <div id="resetChemModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-rose-300">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+                🗑️
             </div>
-            <div class="flex justify-center gap-1 text-3xl text-yellow-400 mb-2">
-                <span>★</span><span>★</span><span>★</span>
-            </div>
-            <h3 class="font-prompt font-bold text-xl text-slate-800">ถูกต้อง! หาแรงลัพธ์แม่นยำมาก</h3>
-            <p id="forceModalDesc" class="text-sm text-slate-600 mt-1">สรุปการรวมเวกเตอร์ของแรง</p>
-            
-            <!-- แผนภาพเฉลยลูกศรแรงลัพธ์ที่คำนวณได้จากโจทย์จริง -->
-            <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-2 flex flex-col items-center">
-                <span class="text-[11px] font-prompt font-semibold text-slate-600 mb-1">วิธีต่อเวกเตอร์แบบ "หางต่อหัว" (จุดเริ่มต้น → ปลายลูกศรสุดท้าย):</span>
-                <svg id="forceModalSvg" viewBox="0 0 320 320" class="w-56 h-56 overflow-visible"></svg>
-            </div>
-
-            <div id="forceModalSummary" class="mb-3 bg-orange-50 border border-orange-200 rounded-2xl p-2.5 font-prompt font-bold text-sm sm:text-base text-orange-950"></div>
-
-            <div class="flex flex-col gap-2 mt-4">
-                <button id="forceModalNextBtn" onclick="goNextFromForceModal()" class="btn-tactile w-full bg-orange-600 hover:bg-orange-700 text-white font-prompt font-bold py-3 px-4 rounded-xl text-base shadow-md">
-                    ไปด่านถัดไป →
+            <h3 class="font-prompt font-bold text-lg text-slate-800">ล้างประวัติการเล่นทั้งหมด?</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                ระบบจะล้างดาวสะสมและสถานะที่ทำไว้ในทุกด่าน (ด่านที่ 1–25) ออกทั้งหมด เพื่อให้เริ่มเล่นใหม่ตั้งแต่ต้น
+            </p>
+            <div class="flex gap-2.5 mt-5">
+                <button onclick="closeResetChemConfirm()" class="btn-tactile flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-prompt font-semibold py-2.5 px-4 rounded-xl text-sm">
+                    ยกเลิก
                 </button>
-                <button onclick="closeForceSuccessModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-prompt font-semibold py-2 px-4 rounded-xl text-sm">
-                    ดูภาพเวกเตอร์ต่อ
+                <button onclick="confirmResetAllChem()" class="btn-tactile flex-1 bg-rose-600 hover:bg-rose-700 text-white font-prompt font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm">
+                    ยืนยันล้างค่า
                 </button>
             </div>
         </div>
@@ -581,11 +450,205 @@
         </div>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างสมัครสมาชิก / เข้าสู่ระบบนักเรียน (STUDENT AUTH MODAL)        -->
+    <!-- ===================================================================== -->
+    <div id="authModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-indigo-300">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🧑‍🎓</span>
+                    <h3 class="font-prompt font-bold text-lg sm:text-xl text-slate-800">ลงทะเบียน / เข้าสู่ระบบ</h3>
+                </div>
+                <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">✕</button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-600 mb-4 leading-relaxed">
+                กรอกข้อมูลนักเรียนเพื่อบันทึกดาวและส่งคะแนนให้คุณครูโดยอัตโนมัติ (หากเคยลงทะเบียนแล้ว ใช้ชื่อและเลขที่เดิมเพื่อดึงคะแนนกลับมาได้ทันที)
+            </p>
+
+            <form onsubmit="submitStudentRegistration(event)" class="space-y-3">
+                <div>
+                    <label class="block font-prompt font-semibold text-xs text-slate-700 mb-1">ชื่อ - นามสกุล (หรือชื่อเล่น + ชื่อจริง)</label>
+                    <input id="regNameInput" type="text" required placeholder="เช่น เด็กชายธนพล ใจดี"
+                           class="w-full rounded-xl border-2 border-slate-200 focus:border-indigo-500 px-3.5 py-2.5 text-sm outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-prompt font-semibold text-xs text-slate-700 mb-1">ระดับชั้น</label>
+                        <select id="regGradeInput" class="w-full rounded-xl border-2 border-slate-200 focus:border-indigo-500 px-3 py-2.5 text-sm outline-none bg-white font-prompt font-semibold">
+                            <option value="ม.1">ชั้น ม.1</option>
+                            <option value="ม.2">ชั้น ม.2</option>
+                            <option value="ม.3">ชั้น ม.3</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-prompt font-semibold text-xs text-slate-700 mb-1">เลขที่</label>
+                        <input id="regNumberInput" type="number" min="1" max="60" required placeholder="เช่น 12"
+                               class="w-full rounded-xl border-2 border-slate-200 focus:border-indigo-500 px-3.5 py-2.5 text-sm outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-prompt font-semibold text-xs text-slate-700 mb-1">รหัสผ่านส่วนตัว 4 หลัก (จำง่ายๆ สำหรับเข้าเครื่องอื่น)</label>
+                    <input id="regPinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="เช่น 1234"
+                           class="w-full rounded-xl border-2 border-slate-200 focus:border-indigo-500 px-3.5 py-2.5 text-sm outline-none">
+                </div>
+
+                <div id="authErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></div>
+
+                <div class="pt-2 flex flex-col gap-2">
+                    <button type="submit" id="authSubmitBtn" class="btn-tactile w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-95 text-white font-prompt font-bold py-3 px-4 rounded-xl text-sm sm:text-base shadow-md">
+                        ✓ บันทึกข้อมูลและเริ่มเล่นเกม
+                    </button>
+                    <button type="button" id="logoutBtn" onclick="logoutStudent()" class="hidden w-full bg-rose-50 hover:bg-rose-100 text-rose-700 font-prompt font-semibold py-2 px-4 rounded-xl text-xs border border-rose-200">
+                        ออกจากระบบ (เปลี่ยนผู้เล่น)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างกระดานคะแนนนักเรียนทั้งห้องสำหรับคุณครู (TEACHER DASHBOARD)    -->
+    <!-- ===================================================================== -->
+    <div id="teacherModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border-2 border-amber-300 overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-800 to-blue-800 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <span class="bg-amber-300 text-indigo-950 font-prompt font-bold text-[10px] px-2.5 py-0.5 rounded-full">ระบบติดตามความก้าวหน้า</span>
+                    <h3 class="font-prompt font-bold text-lg sm:text-xl mt-1">👩‍🏫 กระดานสรุปคะแนนนักเรียน</h3>
+                </div>
+                <button onclick="closeTeacherDashboard()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <!-- ตัวกรองชั้นเรียนในกระดานครู -->
+            <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="setTeacherGradeFilter('all')" data-tgrade="all" class="t-grade-btn font-prompt font-bold text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white">ทั้งหมด</button>
+                    <button onclick="setTeacherGradeFilter('ม.1')" data-tgrade="ม.1" class="t-grade-btn font-prompt font-semibold text-xs px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300">ม.1</button>
+                    <button onclick="setTeacherGradeFilter('ม.2')" data-tgrade="ม.2" class="t-grade-btn font-prompt font-semibold text-xs px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300">ม.2</button>
+                    <button onclick="setTeacherGradeFilter('ม.3')" data-tgrade="ม.3" class="t-grade-btn font-prompt font-semibold text-xs px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300">ม.3</button>
+                </div>
+                <span id="teacherStudentCount" class="text-xs font-semibold text-slate-500">พบนักเรียน 0 คน</span>
+            </div>
+
+            <!-- ตารางรายชื่อและคะแนนนักเรียน -->
+            <div class="p-4 overflow-y-auto flex-1">
+                <div id="teacherStudentsList" class="space-y-2.5">
+                    <div class="text-center text-sm text-slate-500 py-8">กำลังโหลดข้อมูลนักเรียน...</div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeTeacherDashboard()" class="btn-tactile bg-slate-800 text-white font-prompt font-semibold py-2 px-5 rounded-xl text-sm">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // เชื่อมต่อระบบฐานข้อมูลคลาวด์ (Firebase)
+        let db = null;
+        let auth = null;
+        let currentAuthUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'science-game-hub-default';
+
+        async function initCloudBackend() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentAuthUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentAuthUser = cred.user;
+                    }
+                    window.cloudReady = true;
+                    window.syncProfileToCloud();
+                    subscribeAllStudentsForTeacher();
+                }
+            } catch (err) {
+                console.warn('Cloud sync offline mode:', err);
+            }
+        }
+
+        // ฟังก์ชันซิงค์ข้อมูลโปรไฟล์และคะแนนขึ้นคลาวด์
+        window.syncProfileToCloud = async function() {
+            if (!db || !currentAuthUser || !window.studentProfile) return;
+            try {
+                const profile = window.studentProfile;
+                const docKey = `${profile.grade}_${profile.number}_${profile.name.trim()}`.replace(/[\/\.#$\[\]]/g, '_');
+                const studentRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', docKey);
+
+                let m1Done = 0;
+                try {
+                    const m1Arr = JSON.parse(localStorage.getItem('sci_game_mixture-sep-m1') || '[]');
+                    if (Array.isArray(m1Arr)) m1Done = m1Arr.length;
+                } catch (e) {}
+
+                await setDoc(studentRef, {
+                    name: profile.name,
+                    grade: profile.grade,
+                    number: Number(profile.number),
+                    pin: profile.pin,
+                    chemM3Completed: Array.from(completedLevels),
+                    forceM2Completed: Array.from(forceCompletedLevels),
+                    m1SepCount: m1Done,
+                    totalStars: completedLevels.size + forceCompletedLevels.size + m1Done,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {
+                console.warn('Sync error:', e);
+            }
+        };
+
+        // ดึงข้อมูลจากคลาวด์เมื่อนักเรียนเข้าสู่ระบบด้วยชื่อ-ชั้น-เลขที่เดิม
+        window.fetchCloudStudentRecord = async function(grade, number, name) {
+            if (!db || !currentAuthUser) return null;
+            try {
+                const docKey = `${grade}_${number}_${name.trim()}`.replace(/[\/\.#$\[\]]/g, '_');
+                const studentRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', docKey);
+                const snap = await getDoc(studentRef);
+                return snap.exists() ? snap.data() : null;
+            } catch (e) {
+                return null;
+            }
+        };
+
+        // ติดตามรายชื่อนักเรียนทั้งหมดแบบเรียลไทม์สำหรับหน้าต่างคุณครู
+        function subscribeAllStudentsForTeacher() {
+            if (!db || !currentAuthUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'students');
+            onSnapshot(colRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach(d => list.push(d.data()));
+                window.allCloudStudents = list;
+                if (!document.getElementById('teacherModal').classList.contains('hidden')) {
+                    window.renderTeacherStudentsList();
+                }
+            }, (err) => {
+                console.warn('Teacher snapshot error:', err);
+            });
+        }
+
+        initCloudBackend();
+    </script>
+
     <script>
         // =====================================================================
         // 1. คลังเกมวิทยาศาสตร์ทั้งหมดแยกตามระดับชั้น (GAME CATALOG : เป้าหมาย 90 เกม)
-        //    - path: null         -> เปิดเล่นในหน้าหลักทันที (2 เกมแรก)
-        //    - path: 'm1/xxx.html' -> เปิดไฟล์เกมแยกในโฟลเดอร์ m1, m2, m3
         // =====================================================================
         const TARGET_PER_GRADE = 30;
         const GAME_CATALOG = [
@@ -1309,6 +1372,11 @@
         // 3. สถานะการทำงานของระบบศูนย์รวมเกมและเกมย่อย (State & LocalStorage)
         // =====================================================================
         const STORAGE_KEY = 'science_game_hub_progress_v2';
+        const PROFILE_KEY = 'science_game_hub_student_profile';
+        window.studentProfile = null;
+        window.allCloudStudents = [];
+        let teacherGradeFilter = 'all';
+
         let currentGradeFilter = 'all';
         let currentLevelIdx = 0;
         let currentFilter = 'all';
@@ -1322,9 +1390,13 @@
         let userForceMag = 0;
         let userForceDir = null;
         let forceLevelSolved = false;
-        // โหลดประวัติการเล่นจากเครื่องนักเรียน
+        // โหลดประวัติการเล่นและข้อมูลสมาชิกจากเครื่องนักเรียน
         function loadSavedProgress() {
             try {
+                const rawProfile = localStorage.getItem(PROFILE_KEY);
+                if (rawProfile) {
+                    window.studentProfile = JSON.parse(rawProfile);
+                }
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const data = JSON.parse(raw);
@@ -1338,9 +1410,10 @@
             } catch (e) {
                 // ข้ามหากเบราว์เซอร์ปิดกั้น Storage
             }
+            updateProfileHeaderUI();
         }
 
-        // บันทึกประวัติการเล่นลงเครื่อง
+        // บันทึกประวัติการเล่นลงเครื่องและซิงค์ขึ้นคลาวด์
         function saveProgress() {
             try {
                 const payload = {
@@ -1351,6 +1424,201 @@
             } catch (e) {
                 // ข้ามหากเบราว์เซอร์ปิดกั้น Storage
             }
+            if (typeof window.syncProfileToCloud === 'function') {
+                window.syncProfileToCloud();
+            }
+        }
+
+        // =====================================================================
+        // 3.1 ระบบสมัครสมาชิก / เข้าสู่ระบบนักเรียน และกระดานคะแนนคุณครู
+        // =====================================================================
+        function updateProfileHeaderUI() {
+            const nameEl = document.getElementById('hubUserDisplayName');
+            const metaEl = document.getElementById('hubUserDisplayMeta');
+            if (!nameEl || !metaEl) return;
+
+            if (window.studentProfile) {
+                nameEl.textContent = window.studentProfile.name;
+                metaEl.textContent = `ชั้น ${window.studentProfile.grade} เลขที่ ${window.studentProfile.number} • แตะเพื่อเปลี่ยน`;
+                metaEl.className = 'text-[11px] text-emerald-200 font-semibold';
+            } else {
+                nameEl.textContent = 'ยังไม่ได้ลงทะเบียน';
+                metaEl.textContent = 'แตะเพื่อสมัคร / เข้าสู่ระบบ';
+                metaEl.className = 'text-[11px] text-amber-200 font-medium';
+            }
+        }
+
+        function openAuthModal() {
+            const errBox = document.getElementById('authErrorMsg');
+            errBox.classList.add('hidden');
+            if (window.studentProfile) {
+                document.getElementById('regNameInput').value = window.studentProfile.name || '';
+                document.getElementById('regGradeInput').value = window.studentProfile.grade || 'ม.1';
+                document.getElementById('regNumberInput').value = window.studentProfile.number || '';
+                document.getElementById('regPinInput').value = window.studentProfile.pin || '';
+                document.getElementById('logoutBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('logoutBtn').classList.add('hidden');
+            }
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        async function submitStudentRegistration(e) {
+            e.preventDefault();
+            const name = document.getElementById('regNameInput').value.trim();
+            const grade = document.getElementById('regGradeInput').value;
+            const number = document.getElementById('regNumberInput').value.trim();
+            const pin = document.getElementById('regPinInput').value.trim();
+            const errBox = document.getElementById('authErrorMsg');
+            const submitBtn = document.getElementById('authSubmitBtn');
+
+            if (!name || !number || !pin) return;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'กำลังตรวจสอบข้อมูล...';
+            errBox.classList.add('hidden');
+
+            // ตรวจสอบว่ามีข้อมูลบัญชีนี้ในระบบคลาวด์อยู่แล้วหรือไม่
+            if (typeof window.fetchCloudStudentRecord === 'function') {
+                const existing = await window.fetchCloudStudentRecord(grade, number, name);
+                if (existing) {
+                    if (existing.pin && existing.pin !== pin) {
+                        errBox.textContent = 'รหัสผ่าน 4 หลักไม่ตรงกับที่เคยลงทะเบียนไว้ กรุณาลองใหม่อีกครั้ง';
+                        errBox.classList.remove('hidden');
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = '✓ บันทึกข้อมูลและเริ่มเล่นเกม';
+                        return;
+                    }
+                    // ดึงคะแนนเดิมจากคลาวด์มารวมกับในเครื่อง
+                    if (Array.isArray(existing.chemM3Completed)) {
+                        existing.chemM3Completed.forEach(id => completedLevels.add(id));
+                    }
+                    if (Array.isArray(existing.forceM2Completed)) {
+                        existing.forceM2Completed.forEach(id => forceCompletedLevels.add(id));
+                    }
+                }
+            }
+
+            window.studentProfile = { name, grade, number, pin };
+            try {
+                localStorage.setItem(PROFILE_KEY, JSON.stringify(window.studentProfile));
+            } catch (err) {}
+
+            saveProgress();
+            updateProfileHeaderUI();
+            renderHubCatalog();
+
+            // กรองหน้าเว็บไปยังระดับชั้นของนักเรียนโดยอัตโนมัติ
+            setGradeFilter(grade);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = '✓ บันทึกข้อมูลและเริ่มเล่นเกม';
+            closeAuthModal();
+        }
+
+        function logoutStudent() {
+            window.studentProfile = null;
+            try {
+                localStorage.removeItem(PROFILE_KEY);
+            } catch (e) {}
+            document.getElementById('regNameInput').value = '';
+            document.getElementById('regNumberInput').value = '';
+            document.getElementById('regPinInput').value = '';
+            updateProfileHeaderUI();
+            closeAuthModal();
+        }
+
+        function openTeacherDashboard() {
+            document.getElementById('teacherModal').classList.remove('hidden');
+            renderTeacherStudentsList();
+        }
+
+        function closeTeacherDashboard() {
+            document.getElementById('teacherModal').classList.add('hidden');
+        }
+
+        function setTeacherGradeFilter(grade) {
+            teacherGradeFilter = grade;
+            document.querySelectorAll('.t-grade-btn').forEach(btn => {
+                if (btn.dataset.tgrade === grade) {
+                    btn.className = 't-grade-btn font-prompt font-bold text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white';
+                } else {
+                    btn.className = 't-grade-btn font-prompt font-semibold text-xs px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300';
+                }
+            });
+            renderTeacherStudentsList();
+        }
+
+        function renderTeacherStudentsList() {
+            const container = document.getElementById('teacherStudentsList');
+            const countLabel = document.getElementById('teacherStudentCount');
+            let students = Array.isArray(window.allCloudStudents) ? [...window.allCloudStudents] : [];
+
+            // รวมข้อมูลนักเรียนปัจจุบันในเครื่องเผื่อกรณีออฟไลน์
+            if (window.studentProfile && students.length === 0) {
+                let m1Done = 0;
+                try {
+                    const m1Arr = JSON.parse(localStorage.getItem('sci_game_mixture-sep-m1') || '[]');
+                    if (Array.isArray(m1Arr)) m1Done = m1Arr.length;
+                } catch (e) {}
+                students.push({
+                    name: window.studentProfile.name,
+                    grade: window.studentProfile.grade,
+                    number: Number(window.studentProfile.number),
+                    m1SepCount: m1Done,
+                    forceM2Completed: Array.from(forceCompletedLevels),
+                    chemM3Completed: Array.from(completedLevels),
+                    totalStars: m1Done + forceCompletedLevels.size + completedLevels.size
+                });
+            }
+
+            if (teacherGradeFilter !== 'all') {
+                students = students.filter(s => s.grade === teacherGradeFilter);
+            }
+
+            students.sort((a, b) => (a.grade || '').localeCompare(b.grade || '') || (a.number || 0) - (b.number || 0));
+            countLabel.textContent = `พบนักเรียน ${students.length} คน`;
+
+            if (students.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                        <div class="text-3xl mb-2">📋</div>
+                        <div class="font-prompt font-bold text-slate-700 text-sm">ยังไม่มีข้อมูลนักเรียนลงทะเบียนในหมวดนี้</div>
+                        <p class="text-xs text-slate-500 mt-1">ให้นักเรียนกดปุ่ม "ยังไม่ได้ลงทะเบียน" มุมขวาบนเพื่อกรอกชื่อ-ชั้น-เลขที่ก่อนเริ่มเล่น</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = students.map(st => {
+                const m1 = st.m1SepCount || 0;
+                const m2 = Array.isArray(st.forceM2Completed) ? st.forceM2Completed.length : 0;
+                const m3 = Array.isArray(st.chemM3Completed) ? st.chemM3Completed.length : 0;
+                const total = m1 + m2 + m3;
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-indigo-100 text-indigo-800 font-prompt font-bold text-xs px-2 py-0.5 rounded-md">${st.grade} เลขที่ ${st.number}</span>
+                                <span class="font-prompt font-bold text-sm text-slate-800">${st.name}</span>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-1.5 text-[11px] font-medium text-slate-600">
+                                <span class="bg-sky-50 text-sky-800 px-2 py-0.5 rounded">ม.1 จำแนกสาร: <strong>${m1}/15</strong></span>
+                                <span class="bg-orange-50 text-orange-800 px-2 py-0.5 rounded">ม.2 เวกเตอร์แรง: <strong>${m2}/17</strong></span>
+                                <span class="bg-teal-50 text-teal-800 px-2 py-0.5 rounded">ม.3 ดุลสมการ: <strong>${m3}/25</strong></span>
+                            </div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl text-center">
+                            <div class="text-[10px] text-amber-800 font-semibold">รวมทั้งหมด</div>
+                            <div class="font-prompt font-bold text-base text-amber-700">★ ${total}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         // =====================================================================
@@ -2060,22 +2328,10 @@
             loadSavedProgress();
             renderHubCatalog();
             renderLevelSelector();
-        }
 
-        function setDifficultyFilter(filter) {
-            currentFilter = filter;
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (btn.dataset.filter === filter) {
-                    btn.className = 'filter-btn font-prompt text-xs font-bold px-2.5 py-1 rounded-lg bg-white text-teal-900 shadow-xs';
-                } else {
-                    btn.className = 'filter-btn font-prompt text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-900/40 text-teal-100 hover:bg-teal-700';
-                }
-            });
-            renderLevelSelector();
-
-            if (filter !== 'all' && LEVELS[currentLevelIdx].difficulty !== filter) {
-                const firstMatchIdx = LEVELS.findIndex(lvl => lvl.difficulty === filter);
-                if (firstMatchIdx !== -1) loadLevel(firstMatchIdx);
+            // หากนักเรียนยังไม่ได้ลงทะเบียน ให้แสดงหน้าต่างสมัครสมาชิกต้อนรับอัตโนมัติครั้งแรก
+            if (!window.studentProfile) {
+                setTimeout(() => openAuthModal(), 400);
             }
         }
 
@@ -2363,40 +2619,102 @@
 
             const overallTag = document.getElementById('overallBalanceTag');
             const statusBanner = document.getElementById('statusBanner');
-            const statusIcon = document.getElementById('statusIcon');
-            const statusMessage = document.getElementById('statusMessage');
 
             if (allBalanced) {
                 const allCoeffs = [...currentCoeffs.r, ...currentCoeffs.p];
                 const commonDivisor = allCoeffs.reduce((acc, val) => gcd(acc, val));
 
                 if (commonDivisor > 1) {
-                    overallTag.textContent = 'สมดุลแล้ว (ลดทอนได้อีก)';
+                    overallTag.textContent = 'จำนวนเท่ากัน (ลดทอนได้อีก)';
                     overallTag.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
-
-                    statusBanner.className = 'rounded-2xl p-3 text-sm font-semibold flex items-center gap-2.5 shadow-sm border bg-amber-50 border-amber-300 text-amber-900';
-                    statusIcon.textContent = '⚠️';
-                    statusMessage.textContent = `สมดุลแล้ว! แต่ตัวเลขทั้งหมดหารด้วย ${commonDivisor} ลงตัว ลองลดให้เป็นอัตราส่วนอย่างต่ำดูนะ`;
-                    statusBanner.classList.remove('hidden');
                 } else {
-                    overallTag.textContent = 'สมดุลสมบูรณ์ ✓';
-                    overallTag.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
-                    statusBanner.classList.add('hidden');
-
-                    completedLevels.add(level.id);
-                    saveProgress();
-                    renderLevelSelector();
-
-                    if (!modalShownForCurrentSolve) {
-                        modalShownForCurrentSolve = true;
-                        setTimeout(() => showSuccessModal(), 350);
-                    }
+                    overallTag.textContent = 'พร้อมกดส่งคำตอบ';
+                    overallTag.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800';
                 }
             } else {
                 overallTag.textContent = 'ยังไม่สมดุล';
                 overallTag.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
-                statusBanner.classList.add('hidden');
             }
+            // ซ่อนแบนเนอร์แจ้งเตือนระหว่างกำลังปรับตัวเลข รอให้กดปุ่ม "ส่งคำตอบตรวจสมการ" ก่อน
+            statusBanner.classList.add('hidden');
+        }
+
+        // ตรวจคำตอบและเฉลยเมื่อนักเรียนกดปุ่ม "ส่งคำตอบตรวจสมการ"
+        function submitChemAnswer() {
+            const level = LEVELS[currentLevelIdx];
+            const leftTotals = {};
+            const rightTotals = {};
+            const allElements = new Set();
+
+            level.reactants.forEach((sp, idx) => {
+                const coeff = currentCoeffs.r[idx];
+                for (const [el, qty] of Object.entries(sp.atoms)) {
+                    allElements.add(el);
+                    leftTotals[el] = (leftTotals[el] || 0) + (qty * coeff);
+                }
+            });
+
+            level.products.forEach((sp, idx) => {
+                const coeff = currentCoeffs.p[idx];
+                for (const [el, qty] of Object.entries(sp.atoms)) {
+                    allElements.add(el);
+                    rightTotals[el] = (rightTotals[el] || 0) + (qty * coeff);
+                }
+            });
+
+            const unbalancedElements = [];
+            allElements.forEach(el => {
+                const l = leftTotals[el] || 0;
+                const r = rightTotals[el] || 0;
+                if (l !== r || l <= 0) {
+                    unbalancedElements.push(`${el} (ซ้าย ${l} ≠ ขวา ${r})`);
+                }
+            });
+
+            const statusBanner = document.getElementById('statusBanner');
+            const statusIcon = document.getElementById('statusIcon');
+            const statusMessage = document.getElementById('statusMessage');
+
+            if (unbalancedElements.length > 0) {
+                statusBanner.className = 'rounded-2xl p-3 text-sm font-semibold flex items-center gap-2.5 shadow-sm border bg-rose-50 border-rose-300 text-rose-900';
+                statusIcon.textContent = '🤔';
+                statusMessage.textContent = `ยังไม่สมดุล! ธาตุที่จำนวนอะตอมยังไม่เท่ากันคือ: ${unbalancedElements.join(', ')}`;
+                statusBanner.classList.remove('hidden');
+                return;
+            }
+
+            const allCoeffs = [...currentCoeffs.r, ...currentCoeffs.p];
+            const commonDivisor = allCoeffs.reduce((acc, val) => gcd(acc, val));
+
+            if (commonDivisor > 1) {
+                statusBanner.className = 'rounded-2xl p-3 text-sm font-semibold flex items-center gap-2.5 shadow-sm border bg-amber-50 border-amber-300 text-amber-900';
+                statusIcon.textContent = '⚠️';
+                statusMessage.textContent = `จำนวนอะตอมเท่ากันแล้ว แต่ตัวเลขทั้งหมดหารด้วย ${commonDivisor} ลงตัว ลองลดให้เป็นอัตราส่วนอย่างต่ำก่อนส่งนะ`;
+                statusBanner.classList.remove('hidden');
+                return;
+            }
+
+            // ถูกต้องสมบูรณ์! บันทึกดาวและเปิดหน้าต่างเฉลย
+            statusBanner.classList.add('hidden');
+            completedLevels.add(level.id);
+            saveProgress();
+            renderLevelSelector();
+            showSuccessModal();
+        }
+
+        function openResetChemConfirm() {
+            document.getElementById('resetChemModal').classList.remove('hidden');
+        }
+
+        function closeResetChemConfirm() {
+            document.getElementById('resetChemModal').classList.add('hidden');
+        }
+
+        function confirmResetAllChem() {
+            completedLevels.clear();
+            saveProgress();
+            closeResetChemConfirm();
+            loadLevel(0);
         }
 
         function gcd(a, b) {
