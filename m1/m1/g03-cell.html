@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>โครงสร้างและหน้าที่ของเซลล์ (ม.1) - ศูนย์รวมเกมวิทยาศาสตร์</title>
+    <!-- โหลด Tailwind CSS และ Google Fonts (Prompt / Sarabun) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f0fdf4;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overscroll-behavior-y: contain;
+        }
+        h1, h2, h3, .font-prompt {
+            font-family: 'Prompt', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .btn-tactile {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: translateY(2px) scale(0.97);
+        }
+
+        /* แอนิเมชันขยับเบาๆ เมื่อวางออร์แกเนลล์ถูกต้อง */
+        @keyframes cellBounceIn {
+            0% { transform: scale(0.75); opacity: 0.4; }
+            60% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .placed-anim {
+            animation: cellBounceIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        /* แอนิเมชันลอยเบาๆ ของออร์แกเนลล์ภายในเซลล์ */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2.5px); }
+        }
+        .float-organelle {
+            animation: gentleFloat 3s ease-in-out infinite;
+        }
+
+        /* แอนิเมชันสั่นเมื่อวางตัวหลอกหรือตอบผิด */
+        @keyframes rejectShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .animate-reject {
+            animation: rejectShake 0.38s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.88); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-enter {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* โซนแตะวางบนภาพเซลล์ */
+        .drop-slot {
+            cursor: pointer;
+            transition: opacity 0.15s ease, stroke 0.15s ease;
+        }
+        .drop-slot:hover {
+            opacity: 0.92;
+        }
+
+        /* ออร์แกเนลล์ที่แตะได้ในด่านที่ 2 */
+        .crisis-target {
+            cursor: pointer;
+            transition: filter 0.15s ease, transform 0.15s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .crisis-target:hover {
+            filter: brightness(1.08) drop-shadow(0 0 6px rgba(16, 185, 129, 0.7));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-5">
+
+    <!-- ===================================================================== -->
+    <!-- ส่วนหัวแอป (Sticky Compact Header)                                     -->
+    <!-- ===================================================================== -->
+    <header class="bg-gradient-to-r from-emerald-700 via-green-700 to-teal-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <a href="../index.html" class="btn-tactile flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white font-prompt font-semibold text-xs sm:text-sm px-2.5 py-1.5 rounded-xl border border-white/30">
+                    <span>←</span> <span>หน้าหลัก</span>
+                </a>
+                <div class="border-l border-emerald-400/40 pl-2">
+                    <div class="flex items-center gap-1.5">
+                        <span class="bg-amber-300 text-emerald-950 font-prompt font-bold text-[10px] px-1.5 py-0.5 rounded">ว 1.2 ม.1/1</span>
+                        <h1 class="text-sm sm:text-base font-bold leading-tight">โครงสร้างและหน้าที่ของเซลล์</h1>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <span id="playerTag" class="hidden md:inline-flex items-center gap-1 bg-white/15 border border-white/25 text-white font-prompt text-xs px-2.5 py-1 rounded-xl">
+                    🧑‍🎓 ผู้เล่นทั่วไป
+                </span>
+                <button id="soundToggleBtn" onclick="toggleSound()" aria-label="เปิดปิดเสียง" class="btn-tactile bg-white/15 hover:bg-white/25 w-8 h-8 rounded-xl border border-white/25 flex items-center justify-center text-sm">
+                    🔊
+                </button>
+                <button onclick="openSummaryModal()" class="btn-tactile bg-amber-300 hover:bg-amber-400 text-emerald-950 font-prompt font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1">
+                    <span>📊</span> <span id="headerProgressDisplay">0/20</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- แถบเลือก 3 ด่านต่อเนื่อง -->
+        <div class="bg-emerald-900/50 border-t border-emerald-500/30">
+            <div class="max-w-4xl mx-auto px-3 py-1.5 grid grid-cols-3 gap-1.5">
+                <button onclick="switchStage(1)" data-stage-btn="1" class="stage-nav-btn btn-tactile font-prompt text-xs font-bold py-1.5 px-2 rounded-xl bg-white text-emerald-900 shadow-xs truncate">
+                    1. ประกอบร่างเซลล์
+                </button>
+                <button onclick="switchStage(2)" data-stage-btn="2" class="stage-nav-btn btn-tactile font-prompt text-xs font-semibold py-1.5 px-2 rounded-xl bg-emerald-800/60 text-emerald-100 hover:bg-emerald-700 truncate">
+                    2. ศูนย์บัญชาการวิกฤต
+                </button>
+                <button onclick="switchStage(3)" data-stage-btn="3" class="stage-nav-btn btn-tactile font-prompt text-xs font-semibold py-1.5 px-2 rounded-xl bg-emerald-800/60 text-emerald-100 hover:bg-emerald-700 truncate">
+                    3. เครื่องสแกนปริศนา
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ด่านที่ 1 : ประกอบร่างเซลล์ (CELL BUILDER — พืช vs สัตว์)             -->
+    <!-- ===================================================================== -->
+    <main id="stage1View" class="flex-1 max-w-4xl w-full mx-auto px-3 pt-3 space-y-2.5">
+        <!-- แถบสลับรอบสร้างเซลล์พืช / เซลล์สัตว์ -->
+        <div class="bg-white rounded-2xl p-2.5 shadow-xs border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+                <button onclick="loadBuilderRound('plant')" id="btnRoundPlant" class="btn-tactile font-prompt text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white shadow-xs">
+                    🌿 รอบที่ 1: เซลล์พืช
+                </button>
+                <button onclick="loadBuilderRound('animal')" id="btnRoundAnimal" class="btn-tactile font-prompt text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+                    🐾 รอบที่ 2: เซลล์สัตว์
+                </button>
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+                <span id="builderCountBadge" class="bg-emerald-100 text-emerald-800 font-prompt font-bold text-xs px-2.5 py-1 rounded-full">วางแล้ว 0 / 7</span>
+                <button onclick="resetBuilderRound()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-prompt font-semibold text-xs px-2.5 py-1 rounded-xl border border-slate-300">
+                    ↺ ล้าง
+                </button>
+            </div>
+        </div>
+
+        <!-- กล่อง Feedback แสดงความรู้/ดักความเข้าใจผิด -->
+        <div id="builderFeedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs"></div>
+
+        <!-- แบ่งหน้าจอ 2 โซนชัดเจน: โซนบน/ซ้าย (Cell Canvas) + โซนล่าง/ขวา (ถาดออร์แกเนลล์) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <!-- โซนบน: พื้นที่เซลล์ (Cell Canvas) -->
+            <section id="builderCanvasCard" class="md:col-span-7 bg-white rounded-3xl p-3 shadow-xs border-2 border-emerald-200 flex flex-col items-center justify-between relative"
+                     ondragover="handleCellDragOver(event)" ondrop="handleCellDrop(event)">
+                <div class="w-full flex items-center justify-between text-xs font-prompt mb-1">
+                    <span id="builderCanvasTitle" class="font-bold text-emerald-900">🌿 โครงร่างเซลล์พืช (ทรงเหลี่ยม)</span>
+                    <span id="builderTapHint" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">แตะการ์ดด้านล่าง แล้วแตะเซลล์เพื่อวาง</span>
+                </div>
+
+                <!-- ภาพ SVG เซลล์พืช / เซลล์สัตว์ -->
+                <div class="w-full max-w-[330px] aspect-[4/3.5] flex items-center justify-center">
+                    <svg id="builderCellSvg" viewBox="0 0 360 310" class="w-full h-full overflow-visible select-none"></svg>
+                </div>
+
+                <!-- คำอธิบายชั้นนอก-ใน -->
+                <div id="builderLayerNote" class="w-full mt-1 bg-emerald-50/80 border border-emerald-100 rounded-xl px-3 py-1.5 text-[11px] text-emerald-900 text-center font-medium">
+                    💡 สังเกต: เซลล์พืชมี <strong>ผนังเซลล์</strong> ชั้นนอกสุด และมี <strong>เยื่อหุ้มเซลล์</strong> แนบอยู่ชั้นในถัดเข้ามา
+                </div>
+            </section>
+
+            <!-- โซนล่าง: ถาดออร์แกเนลล์ (Tap-to-Place & Drag-and-Drop) -->
+            <section class="md:col-span-5 bg-white rounded-3xl p-3.5 shadow-xs border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="font-prompt font-bold text-sm text-slate-800">🧬 ถาดชิ้นส่วนออร์แกเนลล์</h2>
+                        <span class="text-[11px] text-slate-400 font-semibold">ระวังตัวหลอก!</span>
+                    </div>
+                    <div id="organelleTrayGrid" class="grid grid-cols-2 gap-2">
+                        <!-- สร้างการ์ดชิ้นส่วนด้วย JS -->
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div id="selectedTrayStatus" class="text-xs text-slate-600 font-medium">
+                        แตะเลือกชิ้นส่วนที่ต้องการวาง
+                    </div>
+                    <button id="placeSelectedBtn" onclick="placeCurrentlySelected()" disabled
+                            class="btn-tactile flex-shrink-0 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-35 text-white font-prompt font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs">
+                        + วางลงเซลล์
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ด่านที่ 2 : ศูนย์บัญชาการวิกฤต (CELL CRISIS — หน้าที่ของออร์แกเนลล์)  -->
+    <!-- ===================================================================== -->
+    <main id="stage2View" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 pt-3 space-y-2.5">
+        <!-- แผงสถานะภารกิจ + หลอด HP ของเซลล์ -->
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md border-2 border-rose-500/60">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="bg-rose-600 text-white font-prompt font-bold text-[11px] px-2.5 py-0.5 rounded-full animate-pulse">🚨 ภารกิจฉุกเฉิน</span>
+                    <span id="crisisProgress" class="font-prompt font-bold text-xs text-slate-300">วิกฤตที่ 1 / 7</span>
+                </div>
+                <!-- หลอดพลังชีวิต (Cell HP) -->
+                <div class="flex items-center gap-2">
+                    <span class="font-prompt font-bold text-xs text-emerald-300">HP เซลล์</span>
+                    <div class="w-24 sm:w-32 h-3 bg-slate-700 rounded-full overflow-hidden border border-slate-600">
+                        <div id="cellHpBar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-300" style="width: 100%"></div>
+                    </div>
+                    <span id="cellHpText" class="font-prompt font-bold text-xs text-white min-w-[36px] text-right">100%</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/90 border border-amber-400/50 rounded-xl p-3">
+                <div class="text-[11px] text-amber-300 font-prompt font-semibold">ข้อความแจ้งเหตุจากศูนย์บัญชาการ:</div>
+                <h2 id="crisisPromptText" class="font-prompt font-bold text-base sm:text-lg text-white mt-0.5 leading-snug">
+                    กำลังโหลดสถานการณ์วิกฤต...
+                </h2>
+            </div>
+        </div>
+
+        <!-- กล่องแจ้งผลด่าน 2 -->
+        <div id="crisisFeedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs"></div>
+
+        <!-- พื้นที่ภาพเซลล์พืชครบ 7 ส่วน (แตะออร์แกเนลล์บนภาพ หรือแตะปุ่มด้านล่าง) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <section class="md:col-span-7 bg-white rounded-3xl p-3 shadow-xs border border-slate-200 flex flex-col items-center justify-center">
+                <div class="text-xs font-prompt font-semibold text-slate-500 mb-1">แตะออร์แกเนลล์บนภาพเซลล์เพื่อสั่งการแก้ปัญหา!</div>
+                <div class="w-full max-w-[340px] aspect-[4/3.5]">
+                    <svg id="crisisCellSvg" viewBox="0 0 360 310" class="w-full h-full overflow-visible select-none"></svg>
+                </div>
+            </section>
+
+            <!-- ปุ่มกดเลือกออร์แกเนลล์ทั้ง 7 (ช่วยให้กดง่ายมากบนจอมือถือขนาดเล็ก) -->
+            <section class="md:col-span-5 bg-white rounded-3xl p-3.5 shadow-xs border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h3 class="font-prompt font-bold text-sm text-slate-700 mb-2">หรือแตะปุ่มส่งออร์แกเนลล์เข้าปฏิบัติการ:</h3>
+                    <div id="crisisButtonsGrid" class="grid grid-cols-1 gap-2">
+                        <!-- สร้างปุ่มด้วย JS -->
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                    💡 หากตอบผิด HP เซลล์จะลดลง 20% ลองสังเกตหน้าที่ของแต่ละส่วนให้แม่นนะ!
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ด่านที่ 3 : เครื่องสแกนเซลล์ปริศนา (VENN DIAGRAM & MYSTERY CELL)       -->
+    <!-- ===================================================================== -->
+    <main id="stage3View" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 pt-3 space-y-3">
+        <!-- แถบสลับโหมด A (แยกหมวดหมู่) และ B (สแกนเซลล์ปริศนา) -->
+        <div class="bg-white rounded-2xl p-3 shadow-xs border-2 border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span id="s3ModeBadge" class="bg-indigo-100 text-indigo-800 font-prompt font-bold text-xs px-2.5 py-0.5 rounded-full">แบบ A : แยกหมวดหมู่โครงสร้าง</span>
+                <h2 id="s3Title" class="font-prompt font-bold text-base sm:text-lg text-slate-800 mt-1">คัดแยก 7 โครงสร้างลงหมวดหมู่ให้ถูกต้อง</h2>
+            </div>
+            <span id="s3ProgressBadge" class="font-prompt font-bold text-xs text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">
+                ข้อ 1 / 11
+            </span>
+        </div>
+
+        <!-- กล่อง Feedback ด่าน 3 -->
+        <div id="s3Feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs"></div>
+
+        <!-- แบบ A : แยกหมวดหมู่ (Venn Diagram 3 ช่อง) -->
+        <section id="s3VennSection" class="space-y-3">
+            <!-- การ์ดโครงสร้างที่กำลังต้องคัดแยก -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border-2 border-emerald-200 text-center">
+                <div class="text-xs font-prompt font-semibold text-slate-500">โครงสร้างนี้ควรจัดอยู่ในหมวดหมู่ใด?</div>
+                <div id="vennCardIcon" class="text-4xl my-2">🧱</div>
+                <div id="vennCardName" class="font-prompt font-bold text-xl sm:text-2xl text-slate-800">ผนังเซลล์</div>
+                <div id="vennCardHint" class="text-xs sm:text-sm text-slate-500 mt-1">ช่วยเพิ่มความแข็งแรงและคงรูปร่างของเซลล์</div>
+            </div>
+
+            <!-- 3 ช่องหมวดหมู่ขนาดใหญ่กดง่าย -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button onclick="answerVenn('plant_only')" class="btn-tactile bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-400 rounded-2xl p-4 text-left sm:text-center shadow-xs">
+                    <div class="text-2xl mb-1">🌿</div>
+                    <div class="font-prompt font-bold text-sm sm:text-base text-emerald-900">มีเฉพาะเซลล์พืช</div>
+                    <div class="text-[11px] text-emerald-700 mt-0.5">ไม่พบในเซลล์สัตว์</div>
+                </button>
+
+                <button onclick="answerVenn('both_same')" class="btn-tactile bg-sky-50 hover:bg-sky-100 border-2 border-sky-400 rounded-2xl p-4 text-left sm:text-center shadow-xs">
+                    <div class="text-2xl mb-1">🌿🐾</div>
+                    <div class="font-prompt font-bold text-sm sm:text-base text-sky-900">มีทั้งพืชและสัตว์</div>
+                    <div class="text-[11px] text-sky-700 mt-0.5">พบได้ในเซลล์ทั้งสองชนิด</div>
+                </button>
+
+                <button onclick="answerVenn('size_diff')" class="btn-tactile bg-amber-50 hover:bg-amber-100 border-2 border-amber-400 rounded-2xl p-4 text-left sm:text-center shadow-xs">
+                    <div class="text-2xl mb-1">⚖️</div>
+                    <div class="font-prompt font-bold text-sm sm:text-base text-amber-900">ขนาดต่างกันชัดเจน</div>
+                    <div class="text-[11px] text-amber-800 mt-0.5">ใหญ่ในเซลล์พืช / เล็กในเซลล์สัตว์</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- แบบ B : สแกนเซลล์ปริศนา (Mystery Cell Scanner) -->
+        <section id="s3MysterySection" class="hidden space-y-3">
+            <div class="bg-slate-900 text-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-cyan-500/60">
+                <div class="flex items-center justify-between text-xs font-prompt text-cyan-300 mb-3">
+                    <span>📡 CELL SCANNER v2.0 — ผลวิเคราะห์ตัวอย่างปริศนา</span>
+                    <span id="mysterySampleTag" class="bg-cyan-900/80 px-2.5 py-0.5 rounded-full border border-cyan-500/40">ตัวอย่าง #1</span>
+                </div>
+
+                <!-- รายการเบาะแสที่เครื่องสแกนตรวจพบ -->
+                <div id="mysteryCluesList" class="space-y-2 mb-4">
+                    <!-- สร้างด้วย JS -->
+                </div>
+
+                <div class="text-center font-prompt font-bold text-sm text-amber-300">
+                    จากผลการสแกน ตัวอย่างนี้คือ "เซลล์พืช" หรือ "เซลล์สัตว์"?
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="answerMystery('plant')" class="btn-tactile bg-gradient-to-br from-emerald-600 to-green-600 hover:opacity-95 text-white rounded-2xl p-4 shadow-md border-2 border-emerald-400 flex flex-col items-center gap-1">
+                    <span class="text-3xl">🌿</span>
+                    <span class="font-prompt font-bold text-lg">เซลล์พืช</span>
+                    <span class="text-[11px] text-emerald-100">Plant Cell</span>
+                </button>
+
+                <button onclick="answerMystery('animal')" class="btn-tactile bg-gradient-to-br from-orange-500 to-rose-500 hover:opacity-95 text-white rounded-2xl p-4 shadow-md border-2 border-orange-300 flex flex-col items-center gap-1">
+                    <span class="text-3xl">🐾</span>
+                    <span class="font-prompt font-bold text-lg">เซลล์สัตว์</span>
+                    <span class="text-[11px] text-orange-100">Animal Cell</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างแสดงความยินดีเมื่อประกอบเซลล์เสร็จ 1 รอบ (ROUND COMPLETE)      -->
+    <!-- ===================================================================== -->
+    <div id="roundCompleteModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-sm w-full p-5 text-center shadow-2xl border-2 border-emerald-400">
+            <div id="rcIcon" class="text-4xl mb-1">🌿✨</div>
+            <h3 id="rcTitle" class="font-prompt font-bold text-xl text-emerald-800">ประกอบเซลล์พืชสำเร็จ!</h3>
+            <p id="rcDesc" class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-left"></p>
+            <button id="rcNextBtn" onclick="proceedAfterBuilderRound()" class="btn-tactile mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-prompt font-bold py-3 px-4 rounded-xl text-base shadow-md">
+                ไปต่อรอบสร้างเซลล์สัตว์ →
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างสรุปผลท้ายเกม & การ์ดตารางเปรียบเทียบสำหรับแคปหน้าจอทบทวน     -->
+    <!-- ===================================================================== -->
+    <div id="summaryModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="modal-enter bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden">
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <div>
+                    <span class="bg-amber-300 text-emerald-950 font-prompt font-bold text-[10px] px-2 py-0.5 rounded-full">📸 แคปหน้าจอไว้อ่านทบทวนได้!</span>
+                    <h3 class="font-prompt font-bold text-lg sm:text-xl mt-0.5">สรุปความแตกต่าง เซลล์พืช vs เซลล์สัตว์</h3>
+                </div>
+                <button onclick="closeSummaryModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- การ์ดตารางเปรียบเทียบแบบกระชับสำหรับแคปหน้าจอ -->
+                <div class="rounded-2xl border-2 border-emerald-200 overflow-hidden bg-white shadow-2xs">
+                    <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="bg-emerald-600 text-white font-prompt">
+                                <th class="py-2 px-2.5">โครงสร้าง (หน้าที่ย่อ)</th>
+                                <th class="py-2 px-2 text-center w-20">🌿 พืช</th>
+                                <th class="py-2 px-2 text-center w-20">🐾 สัตว์</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <tr class="bg-emerald-50/60">
+                                <td class="py-2 px-2.5"><strong>ผนังเซลล์</strong> <span class="block text-[11px] text-slate-500">คงรูปร่าง แข็งแรง ป้องกันเซลล์แตก</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี (นอกสุด)</td>
+                                <td class="py-2 px-2 text-center font-bold text-rose-600">❌ ไม่มี</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2.5"><strong>เยื่อหุ้มเซลล์</strong> <span class="block text-[11px] text-slate-500">คัดกรองสารผ่านเข้า–ออก</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี (ชั้นใน)</td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี (นอกสุด)</td>
+                            </tr>
+                            <tr class="bg-slate-50/70">
+                                <td class="py-2 px-2.5"><strong>ไซโทพลาซึม</strong> <span class="block text-[11px] text-slate-500">ของเหลวที่เกิดปฏิกิริยาและออร์แกเนลล์ลอยอยู่</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2.5"><strong>นิวเคลียส</strong> <span class="block text-[11px] text-slate-500">ควบคุมการทำงาน & พันธุกรรม</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                            </tr>
+                            <tr class="bg-amber-50/70">
+                                <td class="py-2 px-2.5"><strong>แวคิวโอล</strong> <span class="block text-[11px] text-slate-500">ถุงกักเก็บน้ำและสารอาหาร</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-amber-800">🔵 ขนาดใหญ่</td>
+                                <td class="py-2 px-2 text-center font-bold text-sky-700">🔹 ขนาดเล็ก</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2.5"><strong>ไมโทคอนเดรีย</strong> <span class="block text-[11px] text-slate-500">หายใจระดับเซลล์ สร้างพลังงาน</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                            </tr>
+                            <tr class="bg-emerald-50/60">
+                                <td class="py-2 px-2.5"><strong>คลอโรพลาสต์</strong> <span class="block text-[11px] text-slate-500">สังเคราะห์ด้วยแสง สร้างอาหาร</span></td>
+                                <td class="py-2 px-2 text-center font-bold text-emerald-700">✅ มี</td>
+                                <td class="py-2 px-2 text-center font-bold text-rose-600">❌ ไม่มี</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- สรุปออร์แกเนลล์ที่ตอบผิดบ่อยที่สุดในรอบนี้ -->
+                <div>
+                    <h4 class="font-prompt font-bold text-sm text-rose-800 flex items-center gap-1.5 mb-2">
+                        <span>🎯</span> ออร์แกเนลล์ที่ควรกลับไปทบทวนเพิ่ม (จากการเล่นรอบนี้)
+                    </h4>
+                    <div id="summaryMistakesList" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2">
+                <button onclick="resetAllGame()" class="btn-tactile bg-rose-100 hover:bg-rose-200 text-rose-800 font-prompt font-semibold py-2.5 px-3 rounded-xl text-xs border border-rose-300">
+                    เริ่มเล่นใหม่ทั้งหมด
+                </button>
+                <button onclick="closeSummaryModal()" class="btn-tactile flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-prompt font-bold py-2.5 px-4 rounded-xl text-sm">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. ระบบเสียงเอฟเฟกต์ Web Audio API
+        // =====================================================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playTone(freq, dur, type = 'sine', vol = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + dur);
+            } catch (e) {}
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 0.1, 'triangle', 0.14);
+            setTimeout(() => playTone(659.25, 0.1, 'triangle', 0.14), 90);
+            setTimeout(() => playTone(783.99, 0.2, 'triangle', 0.15), 180);
+        }
+
+        function playErrorSound() {
+            playTone(230, 0.15, 'sawtooth', 0.09);
+            setTimeout(() => playTone(175, 0.2, 'sawtooth', 0.09), 130);
+        }
+
+        // =====================================================================
+        // 2. ข้อมูลโครงสร้างทั้ง 7 ชนิด + ข้อมูลด่าน 1, 2, 3
+        // =====================================================================
+        const ORGANELLES = {
+            cell_wall: {
+                id: 'cell_wall',
+                name: 'ผนังเซลล์',
+                icon: '🧱',
+                shortRole: 'ให้ความแข็งแรง คงรูปร่าง ป้องกันเซลล์แตก',
+                color: '#15803d'
+            },
+            cell_membrane: {
+                id: 'cell_membrane',
+                name: 'เยื่อหุ้มเซลล์',
+                icon: '🛡️',
+                shortRole: 'ควบคุมและคัดกรองสารผ่านเข้า–ออกเซลล์',
+                color: '#d97706'
+            },
+            cytoplasm: {
+                id: 'cytoplasm',
+                name: 'ไซโทพลาซึม',
+                icon: '💧',
+                shortRole: 'ของเหลวที่ออร์แกเนลล์ลอยอยู่และเกิดปฏิกิริยาเคมี',
+                color: '#0284c7'
+            },
+            nucleus: {
+                id: 'nucleus',
+                name: 'นิวเคลียส',
+                icon: '🟣',
+                shortRole: 'ควบคุมการทำงานทั้งหมดและเก็บสารพันธุกรรม',
+                color: '#7e22ce'
+            },
+            vacuole_large: {
+                id: 'vacuole_large',
+                name: 'แวคิวโอลขนาดใหญ่',
+                baseId: 'vacuole',
+                icon: '🫧',
+                shortRole: 'ถุงขนาดใหญ่สำหรับกักเก็บน้ำและสารอาหารในพืช',
+                color: '#0891b2'
+            },
+            vacuole_small: {
+                id: 'vacuole_small',
+                name: 'แวคิวโอลขนาดเล็ก',
+                baseId: 'vacuole',
+                icon: '🔹',
+                shortRole: 'ถุงขนาดเล็กสำหรับเก็บน้ำและสารในเซลล์สัตว์',
+                color: '#0ea5e9'
+            },
+            mitochondria: {
+                id: 'mitochondria',
+                name: 'ไมโทคอนเดรีย',
+                icon: '⚡',
+                shortRole: 'แหล่งสร้างพลังงานจากการหายใจระดับเซลล์',
+                color: '#ea580c'
+            },
+            chloroplast: {
+                id: 'chloroplast',
+                name: 'คลอโรพลาสต์',
+                icon: '🍃',
+                shortRole: 'สร้างอาหารด้วยกระบวนการสังเคราะห์ด้วยแสง',
+                color: '#16a34a'
+            }
+        };
+
+        const BUILDER_CONFIG = {
+            plant: {
+                title: '🌿 โครงร่างเซลล์พืช (ทรงเหลี่ยม)',
+                required: ['cell_wall', 'cell_membrane', 'cytoplasm', 'nucleus', 'vacuole_large', 'mitochondria', 'chloroplast'],
+                tray: ['cell_wall', 'cell_membrane', 'cytoplasm', 'nucleus', 'vacuole_large', 'vacuole_small', 'mitochondria', 'chloroplast'],
+                layerNote: '💡 สังเกต: เซลล์พืชมี <strong>ผนังเซลล์</strong> ชั้นนอกสุด และมี <strong>เยื่อหุ้มเซลล์</strong> แนบอยู่ชั้นในถัดเข้ามา พร้อมทั้ง <strong>ไมโทคอนเดรีย</strong> ด้วย!'
+            },
+            animal: {
+                title: '🐾 โครงร่างเซลล์สัตว์ (ทรงกลมรี)',
+                required: ['cell_membrane', 'cytoplasm', 'nucleus', 'vacuole_small', 'mitochondria'],
+                tray: ['cell_wall', 'cell_membrane', 'cytoplasm', 'nucleus', 'vacuole_large', 'vacuole_small', 'mitochondria', 'chloroplast'],
+                layerNote: '💡 สังเกต: เซลล์สัตว์ไม่มีผนังเซลล์และคลอโรพลาสต์ จึงมี <strong>เยื่อหุ้มเซลล์</strong> อยู่ชั้นนอกสุดและมีรูปร่างกลมรียืดหยุ่น'
+            }
+        };
+
+        const CRISIS_SCENARIOS = [
+            {
+                id: 'c1',
+                target: 'mitochondria',
+                prompt: '⚡ "เซลล์กำลังหมดแรง ต้องการสร้างพลังงานด่วนจากการหายใจระดับเซลล์!"',
+                successMsg: 'ถูกต้อง! ไมโทคอนเดรียเปรียบเหมือนโรงไฟฟ้าของเซลล์ ทำหน้าที่สร้างพลังงานให้ทั้งเซลล์พืชและเซลล์สัตว์'
+            },
+            {
+                id: 'c2',
+                target: 'cell_membrane',
+                prompt: '🛡️ "มีสารแปลกปลอมกำลังจะบุกรุกเข้าเซลล์ ต้องคัดกรองสารผ่านเข้า–ออก!"',
+                successMsg: 'ถูกต้อง! เยื่อหุ้มเซลล์เป็นเยื่อเลือกผ่าน ทำหน้าที่ควบคุมชนิดและปริมาณสารที่ผ่านเข้า–ออกเซลล์'
+            },
+            {
+                id: 'c3',
+                target: 'chloroplast',
+                prompt: '☀️ "ใบพืชได้รับแสงแดดเต็มที่ ถึงเวลาสังเคราะห์ด้วยแสงสร้างอาหารแล้ว!"',
+                successMsg: 'ถูกต้อง! คลอโรพลาสต์มีสารสีเขียว (คลอโรฟิลล์) ใช้ดูดกลืนแสงเพื่อสร้างอาหารในเซลล์พืช'
+            },
+            {
+                id: 'c4',
+                target: 'nucleus',
+                prompt: '🧠 "ต้องส่งคำสั่งควบคุมการทำงานทั้งหมดของเซลล์ และถ่ายทอดลักษณะพันธุกรรม!"',
+                successMsg: 'ถูกต้อง! นิวเคลียสเป็นศูนย์ควบคุมการทำงานของเซลล์และเก็บสารพันธุกรรม (DNA)'
+            },
+            {
+                id: 'c5',
+                target: 'vacuole',
+                prompt: '🫧 "เซลล์พืชต้องการกักเก็บน้ำและสารอาหารสำรองไว้ใช้ยามขาดแคลน!"',
+                successMsg: 'ถูกต้อง! แวคิวโอลเป็นถุงมีขอบเขตชัดเจน (ต่างจากไซโทพลาซึม) ทำหน้าที่กักเก็บน้ำและสารอาหาร'
+            },
+            {
+                id: 'c6',
+                target: 'cell_wall',
+                prompt: '🧱 "พืชต้องการความแข็งแรง คงรูปร่าง ไม่ให้เซลล์แตกเมื่อน้ำแพร่เข้ามามาก!"',
+                successMsg: 'ถูกต้อง! ผนังเซลล์อยู่ชั้นนอกสุดของเซลล์พืช ช่วยเพิ่มความแข็งแรงและคงรูปทรงเหลี่ยม'
+            },
+            {
+                id: 'c7',
+                target: 'cytoplasm',
+                prompt: '💧 "ต้องการพื้นที่ของเหลวทั่วเซลล์สำหรับให้สารเกิดปฏิกิริยาเคมีและให้ออร์แกเนลล์ลอยอยู่!"',
+                successMsg: 'ถูกต้อง! ไซโทพลาซึมคือของเหลวคล้ายเจลที่เติมเต็มพื้นที่ภายในเซลล์ ไม่ใช่ถุงเก็บน้ำเหมือนแวคิวโอล'
+            }
+        ];
+
+        const STAGE3_ITEMS = [
+            // แบบ A : แยกหมวดหมู่ 7 โครงสร้าง
+            { id: 's3_1', mode: 'venn', orgKey: 'cell_wall', name: 'ผนังเซลล์', icon: '🧱', hint: 'อยู่ชั้นนอกสุด ช่วยให้เซลล์แข็งแรงคงรูป', ans: 'plant_only', reason: 'ผนังเซลล์พบเฉพาะในเซลล์พืช ไม่พบในเซลล์สัตว์' },
+            { id: 's3_2', mode: 'venn', orgKey: 'chloroplast', name: 'คลอโรพลาสต์', icon: '🍃', hint: 'บรรจุคลอโรฟิลล์เพื่อสังเคราะห์ด้วยแสง', ans: 'plant_only', reason: 'คลอโรพลาสต์พบเฉพาะในเซลล์พืช (สัตว์สร้างอาหารเองไม่ได้)' },
+            { id: 's3_3', mode: 'venn', orgKey: 'cell_membrane', name: 'เยื่อหุ้มเซลล์', icon: '🛡️', hint: 'คัดกรองสารผ่านเข้า–ออกเซลล์', ans: 'both_same', reason: 'พบทั้งในเซลล์พืช (ชั้นในถัดจากผนังเซลล์) และเซลล์สัตว์ (ชั้นนอกสุด)!' },
+            { id: 's3_4', mode: 'venn', orgKey: 'mitochondria', name: 'ไมโทคอนเดรีย', icon: '⚡', hint: 'สร้างพลังงานให้เซลล์ใช้งาน', ans: 'both_same', reason: 'พบทั้งในเซลล์พืชและเซลล์สัตว์ เพราะพืชก็ต้องหายใจระดับเซลล์สร้างพลังงานเช่นกัน!' },
+            { id: 's3_5', mode: 'venn', orgKey: 'nucleus', name: 'นิวเคลียส', icon: '🟣', hint: 'ควบคุมการทำงานและเก็บสารพันธุกรรม', ans: 'both_same', reason: 'พบทั้งในเซลล์พืชและเซลล์สัตว์' },
+            { id: 's3_6', mode: 'venn', orgKey: 'cytoplasm', name: 'ไซโทพลาซึม', icon: '💧', hint: 'ของเหลวทั่วเซลล์ที่ออร์แกเนลล์ลอยอยู่', ans: 'both_same', reason: 'พบทั้งในเซลล์พืชและเซลล์สัตว์' },
+            { id: 's3_7', mode: 'venn', orgKey: 'vacuole', name: 'แวคิวโอล', icon: '🫧', hint: 'ถุงกักเก็บน้ำและสารอาหาร', ans: 'size_diff', reason: 'พบทั้งคู่แต่ขนาดต่างกันชัด: เซลล์พืชมีขนาดใหญ่มาก ส่วนเซลล์สัตว์มีขนาดเล็ก' },
+
+            // แบบ B : สแกนเซลล์ปริศนา 4 ข้อ
+            {
+                id: 's3_8',
+                mode: 'mystery',
+                sampleNo: 1,
+                clues: [
+                    '✅ พบ เยื่อหุ้มเซลล์ ไซโทพลาซึม และนิวเคลียส',
+                    '✅ พบ ไมโทคอนเดรียจำนวนมาก',
+                    '❌ ไม่พบ ผนังเซลล์ และไม่พบคลอโรพลาสต์'
+                ],
+                ans: 'animal',
+                reason: 'ไม่พบผนังเซลล์และคลอโรพลาสต์ แต่มีเยื่อหุ้มเซลล์และไมโทคอนเดรีย ชัดเจนว่าเป็น "เซลล์สัตว์"'
+            },
+            {
+                id: 's3_9',
+                mode: 'mystery',
+                sampleNo: 2,
+                clues: [
+                    '✅ พบ ผนังเซลล์ห่อหุ้มอยู่ชั้นนอกสุด และมีเยื่อหุ้มเซลล์อยู่ด้านใน',
+                    '✅ พบ ถุงแวคิวโอลขนาดใหญ่กินพื้นที่เกือบกลางเซลล์',
+                    '✅ พบ ไมโทคอนเดรียและคลอโรพลาสต์'
+                ],
+                ans: 'plant',
+                reason: 'พบทั้งผนังเซลล์ แวคิวโอลขนาดใหญ่ และคลอโรพลาสต์ จึงเป็น "เซลล์พืช" แน่นอน'
+            },
+            {
+                id: 's3_10',
+                mode: 'mystery',
+                sampleNo: 3,
+                clues: [
+                    '✅ รูปร่างกลมรี ไม่เป็นเหลี่ยมคงที่',
+                    '✅ พบ แวคิวโอลขนาดเล็กกระจายอยู่ไม่กี่ถุง',
+                    '✅ พบ เยื่อหุ้มเซลล์อยู่ชั้นนอกสุด'
+                ],
+                ans: 'animal',
+                reason: 'มีรูปร่างกลมรี แวคิวโอลขนาดเล็ก และมีเยื่อหุ้มเซลล์อยู่ชั้นนอกสุด เป็นลักษณะของ "เซลล์สัตว์"'
+            },
+            {
+                id: 's3_11',
+                mode: 'mystery',
+                sampleNo: 4,
+                clues: [
+                    '✅ รูปร่างเป็นทรงเหลี่ยมเรียงตัวชิดกันคล้ายก้อนอิฐ',
+                    '✅ พบ ผนังเซลล์ เยื่อหุ้มเซลล์ และไมโทคอนเดรีย',
+                    'ℹ️ หมายเหตุ: เก็บตัวอย่างจากส่วนเยื่อหอมใต้ดิน (จึงไม่พบคลอโรพลาสต์)'
+                ],
+                ans: 'plant',
+                reason: 'ข้อดักเซียน! แม้เซลล์พืชส่วนที่อยู่ใต้ดิน (เช่น เยื่อหอม/ราก) จะไม่มีคลอโรพลาสต์ แต่มี "ผนังเซลล์" และทรงเหลี่ยมชัดเจน จึงเป็น "เซลล์พืช"!'
+            }
+        ];
+
+        // =====================================================================
+        // 3. สถานะของเกม & LocalStorage (เชื่อมต่อกับ Hub)
+        // =====================================================================
+        const STORAGE_KEY = 'sci_game_cell-structure-m1';
+        let completedTasks = new Set(); // รวม 20 ภารกิจ (2 รอบด่าน1 + 7 วิกฤตด่าน2 + 11 ข้อด่าน3)
+        let mistakeByOrganelle = {}; // เก็บจำนวนการตอบผิดแยกตามออร์แกเนลล์
+
+        // สถานะด่าน 1
+        let builderRound = 'plant';
+        let placedSet = new Set();
+        let selectedTrayId = null;
+
+        // สถานะด่าน 2
+        let crisisIdx = 0;
+        let cellHp = 100;
+
+        // สถานะด่าน 3
+        let s3Idx = 0;
+
+        function loadProgress() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                if (Array.isArray(saved)) completedTasks = new Set(saved);
+            } catch (e) {}
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(completedTasks)));
+            } catch (e) {}
+            document.getElementById('headerProgressDisplay').textContent = `${completedTasks.size}/20`;
+        }
+
+        function recordMistake(orgId) {
+            const key = (orgId === 'vacuole_large' || orgId === 'vacuole_small') ? 'vacuole' : orgId;
+            mistakeByOrganelle[key] = (mistakeByOrganelle[key] || 0) + 1;
+        }
+
+        function switchStage(stageNum) {
+            document.getElementById('stage1View').classList.toggle('hidden', stageNum !== 1);
+            document.getElementById('stage2View').classList.toggle('hidden', stageNum !== 2);
+            document.getElementById('stage3View').classList.toggle('hidden', stageNum !== 3);
+
+            document.querySelectorAll('.stage-nav-btn').forEach(btn => {
+                const active = Number(btn.dataset.stageBtn) === stageNum;
+                btn.className = active
+                    ? 'stage-nav-btn btn-tactile font-prompt text-xs font-bold py-1.5 px-2 rounded-xl bg-white text-emerald-900 shadow-xs truncate'
+                    : 'stage-nav-btn btn-tactile font-prompt text-xs font-semibold py-1.5 px-2 rounded-xl bg-emerald-800/60 text-emerald-100 hover:bg-emerald-700 truncate';
+            });
+
+            if (stageNum === 1) renderBuilderUI();
+            else if (stageNum === 2) renderCrisisStage();
+            else if (stageNum === 3) renderStage3();
+        }
+
+        // =====================================================================
+        // 4. ด่านที่ 1 : ประกอบร่างเซลล์ (CELL BUILDER)
+        // =====================================================================
+        function loadBuilderRound(type) {
+            builderRound = type;
+            placedSet = new Set();
+            selectedTrayId = null;
+
+            const btnP = document.getElementById('btnRoundPlant');
+            const btnA = document.getElementById('btnRoundAnimal');
+            if (type === 'plant') {
+                btnP.className = 'btn-tactile font-prompt text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white shadow-xs';
+                btnA.className = 'btn-tactile font-prompt text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200';
+            } else {
+                btnA.className = 'btn-tactile font-prompt text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl bg-orange-600 text-white shadow-xs';
+                btnP.className = 'btn-tactile font-prompt text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200';
+            }
+
+            document.getElementById('builderFeedback').classList.add('hidden');
+            renderBuilderUI();
+        }
+
+        function resetBuilderRound() {
+            loadBuilderRound(builderRound);
+        }
+
+        function showBuilderFeedback(msg, type = 'info') {
+            const box = document.getElementById('builderFeedback');
+            const styles = {
+                success: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+                error: 'bg-rose-50 border-rose-300 text-rose-900',
+                info: 'bg-sky-50 border-sky-300 text-sky-900'
+            };
+            const icons = { success: '✅', error: '🚫', info: '💡' };
+            box.className = `rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs ${styles[type]}`;
+            box.innerHTML = `<span class="text-base flex-shrink-0">${icons[type]}</span><span>${msg}</span>`;
+            box.classList.remove('hidden');
+        }
+
+        function renderBuilderUI() {
+            const cfg = BUILDER_CONFIG[builderRound];
+            document.getElementById('builderCanvasTitle').textContent = cfg.title;
+            document.getElementById('builderLayerNote').innerHTML = cfg.layerNote;
+            document.getElementById('builderCountBadge').textContent = `วางแล้ว ${placedSet.size} / ${cfg.required.length}`;
+
+            // วาดถาดออร์แกเนลล์
+            const grid = document.getElementById('organelleTrayGrid');
+            grid.innerHTML = '';
+            cfg.tray.forEach(id => {
+                const org = ORGANELLES[id];
+                const isPlaced = placedSet.has(id);
+                const isSelected = selectedTrayId === id;
+
+                const card = document.createElement('button');
+                card.draggable = !isPlaced;
+                card.disabled = isPlaced;
+                card.ondragstart = (e) => {
+                    selectedTrayId = id;
+                    e.dataTransfer.setData('text/plain', id);
+                };
+                card.onclick = () => selectTrayOrganelle(id);
+
+                let cls = 'btn-tactile p-2.5 rounded-2xl border-2 text-left flex items-center gap-2 transition-all ';
+                if (isPlaced) {
+                    cls += 'bg-emerald-50 border-emerald-300 text-emerald-800 opacity-60';
+                } else if (isSelected) {
+                    cls += 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-300 text-indigo-950 shadow-sm scale-[1.02]';
+                } else {
+                    cls += 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-800';
+                }
+
+                card.className = cls;
+                card.innerHTML = `
+                    <span class="text-xl flex-shrink-0">${org.icon}</span>
+                    <div class="min-w-0">
+                        <div class="font-prompt font-bold text-xs leading-tight truncate">${org.name}</div>
+                        <div class="text-[10px] ${isPlaced ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${isPlaced ? '✓ วางแล้ว' : 'แตะเลือก / ลาก'}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            const placeBtn = document.getElementById('placeSelectedBtn');
+            const statusTxt = document.getElementById('selectedTrayStatus');
+            if (selectedTrayId && !placedSet.has(selectedTrayId)) {
+                placeBtn.disabled = false;
+                statusTxt.innerHTML = `กำลังเลือก: <strong class="text-indigo-700">${ORGANELLES[selectedTrayId].name}</strong> (แตะที่เซลล์เพื่อวาง)`;
+            } else {
+                placeBtn.disabled = true;
+                statusTxt.textContent = 'แตะเลือกชิ้นส่วนด้านบน แล้วแตะวางลงเซลล์';
+            }
+
+            renderBuilderSVG();
+        }
+
+        function selectTrayOrganelle(id) {
+            if (placedSet.has(id)) return;
+            playTone(460, 0.05, 'sine', 0.08);
+            selectedTrayId = (selectedTrayId === id) ? null : id;
+            renderBuilderUI();
+        }
+
+        function handleCellDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleCellDrop(e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain') || selectedTrayId;
+            if (id) attemptPlaceOrganelle(id);
+        }
+
+        function placeCurrentlySelected() {
+            if (selectedTrayId) attemptPlaceOrganelle(selectedTrayId);
+        }
+
+        function attemptPlaceOrganelle(id) {
+            const cfg = BUILDER_CONFIG[builderRound];
+            if (placedSet.has(id)) return;
+
+            // ตรวจสอบตัวหลอก & ดักความเข้าใจผิดเฉพาะจุด
+            if (!cfg.required.includes(id)) {
+                playErrorSound();
+                recordMistake(id);
+                const canvasCard = document.getElementById('builderCanvasCard');
+                canvasCard.classList.add('animate-reject');
+                setTimeout(() => canvasCard.classList.remove('animate-reject'), 400);
+
+                if (builderRound === 'animal' && id === 'chloroplast') {
+                    showBuilderFeedback('เด้งกลับ! สัตว์สร้างอาหารเองด้วยการสังเคราะห์ด้วยแสงไม่ได้ จึงไม่มี "คลอโรพลาสต์"', 'error');
+                } else if (builderRound === 'animal' && id === 'cell_wall') {
+                    showBuilderFeedback('เด้งกลับ! เซลล์สัตว์ไม่มี "ผนังเซลล์" ทำให้มีรูปร่างกลมรียืดหยุ่น (มีเพียงเยื่อหุ้มเซลล์อยู่ชั้นนอกสุด)', 'error');
+                } else if (builderRound === 'animal' && id === 'vacuole_large') {
+                    showBuilderFeedback('เด้งกลับ! แวคิวโอลขนาดใหญ่เป็นลักษณะเด่นของเซลล์พืช ส่วนเซลล์สัตว์จะมี "แวคิวโอลขนาดเล็ก"', 'error');
+                } else if (builderRound === 'plant' && id === 'vacuole_small') {
+                    showBuilderFeedback('เด้งกลับ! เซลล์พืชต้องใช้ "แวคิวโอลขนาดใหญ่" เพื่อกักเก็บน้ำและช่วยให้เซลล์เต่งตึงนะ', 'error');
+                }
+                selectedTrayId = null;
+                renderBuilderUI();
+                return;
+            }
+
+            // วางถูกต้อง!
+            playSuccessSound();
+            placedSet.add(id);
+            selectedTrayId = null;
+
+            // ฟีดแบ็กเสริมความเข้าใจสำหรับจุดที่เด็ก ม.1 มักเข้าใจผิด
+            if (builderRound === 'plant' && id === 'cell_membrane') {
+                showBuilderFeedback('เยี่ยมมาก! เซลล์พืชมีทั้ง "ผนังเซลล์" ชั้นนอกสุด และต้องมี "เยื่อหุ้มเซลล์" แนบอยู่ชั้นในถัดเข้ามาด้วยเสมอ', 'success');
+            } else if (builderRound === 'plant' && id === 'mitochondria') {
+                showBuilderFeedback('ยอดเยี่ยม! พืชก็ต้องใช้ "ไมโทคอนเดรีย" ในการหายใจระดับเซลล์เพื่อสร้างพลังงานเช่นเดียวกับสัตว์', 'success');
+            } else if (id === 'cytoplasm') {
+                showBuilderFeedback('วางไซโทพลาซึมแล้ว! สังเกตว่าเป็นพื้นหลังของเหลวทั่วเซลล์ (แยกชัดเจนจากถุงแวคิวโอล)', 'info');
+            } else {
+                showBuilderFeedback(`วาง "${ORGANELLES[id].name}" สำเร็จ! — ${ORGANELLES[id].shortRole}`, 'success');
+            }
+
+            renderBuilderUI();
+
+            // ตรวจว่าวางครบทุกชิ้นในรอบนี้หรือยัง
+            if (placedSet.size === cfg.required.length) {
+                completedTasks.add(`b1_${builderRound}`);
+                saveProgress();
+
+                setTimeout(() => {
+                    const modal = document.getElementById('roundCompleteModal');
+                    if (builderRound === 'plant') {
+                        document.getElementById('rcIcon').textContent = '🌿✨';
+                        document.getElementById('rcTitle').textContent = 'ประกอบเซลล์พืชสำเร็จครบ 7 ส่วน!';
+                        document.getElementById('rcDesc').innerHTML = 'เก่งมาก! คุณจำได้แม่นว่าเซลล์พืชมี <strong>ผนังเซลล์ชั้นนอก + เยื่อหุ้มเซลล์ชั้นใน</strong> มี <strong>แวคิวโอลขนาดใหญ่</strong> และมีทั้ง <strong>คลอโรพลาสต์และไมโทคอนเดรีย</strong>';
+                        document.getElementById('rcNextBtn').textContent = 'ไปต่อรอบที่ 2 : สร้างเซลล์สัตว์ 🐾 →';
+                    } else {
+                        document.getElementById('rcIcon').textContent = '🐾✨';
+                        document.getElementById('rcTitle').textContent = 'ประกอบเซลล์สัตว์สำเร็จครบ 5 ส่วน!';
+                        document.getElementById('rcDesc').innerHTML = 'ยอดเยี่ยม! เซลล์สัตว์ไม่มีผนังเซลล์และคลอโรพลาสต์ มีเยื่อหุ้มเซลล์อยู่ชั้นนอกสุด และใช้ <strong>แวคิวโอลขนาดเล็ก</strong> พร้อมลุยด่านที่ 2 แล้ว!';
+                        document.getElementById('rcNextBtn').textContent = 'เข้าสู่ด่านที่ 2 : ศูนย์บัญชาการวิกฤต 🚨 →';
+                    }
+                    modal.classList.remove('hidden');
+                }, 420);
+            }
+        }
+
+        function proceedAfterBuilderRound() {
+            document.getElementById('roundCompleteModal').classList.add('hidden');
+            if (builderRound === 'plant') {
+                loadBuilderRound('animal');
+            } else {
+                switchStage(2);
+            }
+        }
+
+        // วาดภาพ SVG สำหรับด่านประกอบเซลล์ (คลิกที่พื้นที่เซลล์เพื่อวางชิ้นส่วนที่เลือกไว้ได้ทันที)
+        function renderBuilderSVG() {
+            const svg = document.getElementById('builderCellSvg');
+            const clickAttr = `onclick="placeCurrentlySelected()"`;
+
+            if (builderRound === 'plant') {
+                const hasWall = placedSet.has('cell_wall');
+                const hasMem = placedSet.has('cell_membrane');
+                const hasCyto = placedSet.has('cytoplasm');
+                const hasNuc = placedSet.has('nucleus');
+                const hasVac = placedSet.has('vacuole_large');
+                const hasMito = placedSet.has('mitochondria');
+                const hasChloro = placedSet.has('chloroplast');
+
+                svg.innerHTML = `
+                    <g ${clickAttr} class="drop-slot">
+                        <!-- โครงร่างเส้นประชั้นนอก (ผนังเซลล์) -->
+                        <polygon points="52,22 308,22 338,72 338,238 308,288 52,288 22,238 22,72"
+                                 fill="${hasWall ? '#dcfce7' : 'none'}"
+                                 stroke="${hasWall ? '#15803d' : '#94a3b8'}"
+                                 stroke-width="${hasWall ? '11' : '3'}"
+                                 stroke-dasharray="${hasWall ? 'none' : '8 6'}"
+                                 class="${hasWall ? 'placed-anim' : ''}" />
+
+                        <!-- โครงร่างเส้นประชั้นใน (เยื่อหุ้มเซลล์) + พื้นหลังไซโทพลาซึม -->
+                        <polygon points="62,36 298,36 322,78 322,232 298,274 62,274 38,232 38,78"
+                                 fill="${hasCyto ? '#fef9c3' : '#f8fafc'}"
+                                 stroke="${hasMem ? '#d97706' : '#cbd5e1'}"
+                                 stroke-width="${hasMem ? '4.5' : '2.5'}"
+                                 stroke-dasharray="${hasMem ? 'none' : '6 5'}"
+                                 class="${hasMem || hasCyto ? 'placed-anim' : ''}" />
+
+                        ${hasCyto ? `<text x="180" y="262" text-anchor="middle" fill="#a16207" font-family="Prompt" font-size="10.5" font-weight="bold">ไซโทพลาซึม (ของเหลวทั่วเซลล์)</text>` : ''}
+
+                        <!-- ช่องแวคิวโอลขนาดใหญ่ (มีขอบเขตถุงชัดเจน) -->
+                        ${hasVac ? `
+                            <g class="placed-anim">
+                                <path d="M135,92 Q195,72 255,95 Q282,135 265,195 Q230,235 165,228 Q125,215 122,155 Q120,110 135,92 Z"
+                                      fill="#bae6fd" stroke="#0284c7" stroke-width="3" opacity="0.92"/>
+                                <text x="195" y="160" text-anchor="middle" fill="#0369a1" font-family="Prompt" font-weight="bold" font-size="12">แวคิวโอลขนาดใหญ่</text>
+                            </g>
+                        ` : `
+                            <rect x="132" y="102" width="132" height="110" rx="34" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5"/>
+                            <text x="198" y="161" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="11">ช่องถุงเก็บน้ำขนาดใหญ่</text>
+                        `}
+
+                        <!-- นิวเคลียส -->
+                        ${hasNuc ? `
+                            <g class="placed-anim float-organelle">
+                                <circle cx="88" cy="122" r="30" fill="#c084fc" stroke="#6b21a8" stroke-width="3"/>
+                                <circle cx="92" cy="118" r="10" fill="#581c87"/>
+                                <text x="88" y="165" text-anchor="middle" fill="#581c87" font-family="Prompt" font-weight="bold" font-size="10.5">นิวเคลียส</text>
+                            </g>
+                        ` : `
+                            <circle cx="88" cy="122" r="28" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5"/>
+                        `}
+
+                        <!-- คลอโรพลาสต์ (สีเขียว มีแผ่นกรานา) -->
+                        ${hasChloro ? `
+                            <g class="placed-anim float-organelle">
+                                <g transform="translate(88, 212) rotate(-18)">
+                                    <ellipse cx="0" cy="0" rx="22" ry="11" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+                                    <line x1="-10" y1="-4" x2="-10" y2="4" stroke="#dcfce7" stroke-width="3"/>
+                                    <line x1="0" y1="-5" x2="0" y2="5" stroke="#dcfce7" stroke-width="3"/>
+                                    <line x1="10" y1="-4" x2="10" y2="4" stroke="#dcfce7" stroke-width="3"/>
+                                </g>
+                                <g transform="translate(278, 86) rotate(24)">
+                                    <ellipse cx="0" cy="0" rx="20" ry="10" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+                                    <line x1="-8" y1="-4" x2="-8" y2="4" stroke="#dcfce7" stroke-width="3"/>
+                                    <line x1="2" y1="-4" x2="2" y2="4" stroke="#dcfce7" stroke-width="3"/>
+                                    <line x1="10" y1="-3" x2="10" y2="3" stroke="#dcfce7" stroke-width="3"/>
+                                </g>
+                                <text x="92" y="240" text-anchor="middle" fill="#15803d" font-family="Prompt" font-weight="bold" font-size="10">คลอโรพลาสต์</text>
+                            </g>
+                        ` : ''}
+
+                        <!-- ไมโทคอนเดรีย (สีส้ม มีรอยหยักด้านใน) -->
+                        ${hasMito ? `
+                            <g class="placed-anim float-organelle">
+                                <g transform="translate(276, 224) rotate(-22)">
+                                    <ellipse cx="0" cy="0" rx="23" ry="11" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+                                    <path d="M-15,0 Q-10,-6 -5,0 T5,0 T15,0" fill="none" stroke="#fff7ed" stroke-width="2.2"/>
+                                </g>
+                                <text x="274" y="250" text-anchor="middle" fill="#9a3412" font-family="Prompt" font-weight="bold" font-size="10">ไมโทคอนเดรีย</text>
+                            </g>
+                        ` : ''}
+
+                        ${!hasWall ? `<text x="180" y="16" text-anchor="middle" fill="#64748b" font-family="Prompt" font-size="10">ชั้นนอกสุด: รอวางผนังเซลล์</text>` : `<text x="180" y="16" text-anchor="middle" fill="#15803d" font-family="Prompt" font-weight="bold" font-size="10.5">ผนังเซลล์ (ชั้นนอกสุด)</text>`}
+                        ${hasMem ? `<text x="180" y="51" text-anchor="middle" fill="#b45309" font-family="Prompt" font-weight="bold" font-size="10">เยื่อหุ้มเซลล์ (ชั้นใน)</text>` : ''}
+                    </g>
+                `;
+            } else {
+                // เซลล์สัตว์ (ทรงกลมรี ไม่มีผนังเซลล์ ไม่มีคลอโรพลาสต์ แวคิวโอลขนาดเล็ก)
+                const hasMem = placedSet.has('cell_membrane');
+                const hasCyto = placedSet.has('cytoplasm');
+                const hasNuc = placedSet.has('nucleus');
+                const hasVac = placedSet.has('vacuole_small');
+                const hasMito = placedSet.has('mitochondria');
+
+                svg.innerHTML = `
+                    <g ${clickAttr} class="drop-slot">
+                        <!-- เยื่อหุ้มเซลล์ (ชั้นนอกสุดทรงกลมรี) + ไซโทพลาซึม -->
+                        <ellipse cx="180" cy="155" rx="145" ry="120"
+                                 fill="${hasCyto ? '#ffedd5' : '#f8fafc'}"
+                                 stroke="${hasMem ? '#d97706' : '#94a3b8'}"
+                                 stroke-width="${hasMem ? '6' : '3'}"
+                                 stroke-dasharray="${hasMem ? 'none' : '8 6'}"
+                                 class="${hasMem || hasCyto ? 'placed-anim' : ''}" />
+
+                        ${hasMem ? `<text x="180" y="24" text-anchor="middle" fill="#b45309" font-family="Prompt" font-weight="bold" font-size="11">เยื่อหุ้มเซลล์ (ชั้นนอกสุดของเซลล์สัตว์)</text>` : `<text x="180" y="24" text-anchor="middle" fill="#64748b" font-family="Prompt" font-size="10.5">โครงร่างเซลล์สัตว์ (ทรงกลมรี)</text>`}
+                        ${hasCyto ? `<text x="180" y="258" text-anchor="middle" fill="#9a3412" font-family="Prompt" font-size="10.5" font-weight="bold">ไซโทพลาซึม (ของเหลวทั่วเซลล์)</text>` : ''}
+
+                        <!-- นิวเคลียสตรงกลาง -->
+                        ${hasNuc ? `
+                            <g class="placed-anim float-organelle">
+                                <circle cx="178" cy="148" r="36" fill="#c084fc" stroke="#6b21a8" stroke-width="3"/>
+                                <circle cx="184" cy="144" r="12" fill="#581c87"/>
+                                <text x="178" y="198" text-anchor="middle" fill="#581c87" font-family="Prompt" font-weight="bold" font-size="11">นิวเคลียส</text>
+                            </g>
+                        ` : `
+                            <circle cx="178" cy="148" r="34" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5"/>
+                            <text x="178" y="152" text-anchor="middle" fill="#94a3b8" font-family="Prompt" font-size="11">รอวางนิวเคลียส</text>
+                        `}
+
+                        <!-- แวคิวโอลขนาดเล็ก -->
+                        ${hasVac ? `
+                            <g class="placed-anim float-organelle">
+                                <circle cx="96" cy="126" r="14" fill="#7dd3fc" stroke="#0284c7" stroke-width="2.5"/>
+                                <circle cx="256" cy="196" r="12" fill="#7dd3fc" stroke="#0284c7" stroke-width="2.5"/>
+                                <text x="96" y="154" text-anchor="middle" fill="#0369a1" font-family="Prompt" font-weight="bold" font-size="10">แวคิวโอลเล็ก</text>
+                            </g>
+                        ` : ''}
+
+                        <!-- ไมโทคอนเดรีย -->
+                        ${hasMito ? `
+                            <g class="placed-anim float-organelle">
+                                <g transform="translate(262, 114) rotate(20)">
+                                    <ellipse cx="0" cy="0" rx="23" ry="11" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+                                    <path d="M-15,0 Q-10,-6 -5,0 T5,0 T15,0" fill="none" stroke="#fff7ed" stroke-width="2.2"/>
+                                </g>
+                                <g transform="translate(106, 206) rotate(-18)">
+                                    <ellipse cx="0" cy="0" rx="21" ry="10" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+                                    <path d="M-13,0 Q-8,-5 -4,0 T4,0 T13,0" fill="none" stroke="#fff7ed" stroke-width="2"/>
+                                </g>
+                                <text x="262" y="140" text-anchor="middle" fill="#9a3412" font-family="Prompt" font-weight="bold" font-size="10">ไมโทคอนเดรีย</text>
+                            </g>
+                        ` : ''}
+                    </g>
+                `;
+            }
+        }
+
+        // =====================================================================
+        // 5. ด่านที่ 2 : ศูนย์บัญชาการวิกฤต (CELL CRISIS)
+        // =====================================================================
+        function renderCrisisStage() {
+            const sc = CRISIS_SCENARIOS[crisisIdx];
+            document.getElementById('crisisProgress').textContent = `วิกฤตที่ ${crisisIdx + 1} / ${CRISIS_SCENARIOS.length}`;
+            document.getElementById('crisisPromptText').textContent = sc.prompt;
+            document.getElementById('crisisFeedback').classList.add('hidden');
+            updateCellHpUI();
+
+            // วาดภาพเซลล์พืชครบ 7 ส่วนแบบคลิก/แตะได้ทุกส่วน
+            const svg = document.getElementById('crisisCellSvg');
+            svg.innerHTML = `
+                <!-- 1. ผนังเซลล์ -->
+                <polygon class="crisis-target" onclick="answerCrisis('cell_wall')"
+                         points="52,22 308,22 338,72 338,238 308,288 52,288 22,238 22,72"
+                         fill="#dcfce7" stroke="#15803d" stroke-width="14"/>
+                <!-- 2. เยื่อหุ้มเซลล์ -->
+                <polygon class="crisis-target" onclick="answerCrisis('cell_membrane')"
+                         points="62,36 298,36 322,78 322,232 298,274 62,274 38,232 38,78"
+                         fill="#fef9c3" stroke="#d97706" stroke-width="7"/>
+                <!-- 3. ไซโทพลาซึม (พื้นที่พื้นหลังด้านใน) -->
+                <polygon class="crisis-target" onclick="answerCrisis('cytoplasm')"
+                         points="67,42 293,42 315,80 315,230 293,268 67,268 45,230 45,80"
+                         fill="#fef9c3"/>
+                <text onclick="answerCrisis('cytoplasm')" class="crisis-target" x="180" y="256" text-anchor="middle" fill="#a16207" font-family="Prompt" font-weight="bold" font-size="11">ไซโทพลาซึม</text>
+
+                <!-- 4. แวคิวโอล -->
+                <g class="crisis-target" onclick="answerCrisis('vacuole')">
+                    <path d="M142,88 Q200,72 256,94 Q282,135 266,194 Q232,232 168,224 Q130,210 128,154 Q126,110 142,88 Z"
+                          fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>
+                    <text x="198" y="158" text-anchor="middle" fill="#0369a1" font-family="Prompt" font-weight="bold" font-size="12">แวคิวโอล</text>
+                </g>
+
+                <!-- 5. นิวเคลียส -->
+                <g class="crisis-target float-organelle" onclick="answerCrisis('nucleus')">
+                    <circle cx="90" cy="118" r="30" fill="#c084fc" stroke="#6b21a8" stroke-width="3"/>
+                    <circle cx="94" cy="114" r="10" fill="#581c87"/>
+                    <text x="90" y="160" text-anchor="middle" fill="#581c87" font-family="Prompt" font-weight="bold" font-size="11">นิวเคลียส</text>
+                </g>
+
+                <!-- 6. คลอโรพลาสต์ -->
+                <g class="crisis-target float-organelle" onclick="answerCrisis('chloroplast')">
+                    <g transform="translate(88, 210) rotate(-18)">
+                        <ellipse cx="0" cy="0" rx="23" ry="12" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+                        <line x1="-10" y1="-4" x2="-10" y2="4" stroke="#dcfce7" stroke-width="3"/>
+                        <line x1="0" y1="-5" x2="0" y2="5" stroke="#dcfce7" stroke-width="3"/>
+                        <line x1="10" y1="-4" x2="10" y2="4" stroke="#dcfce7" stroke-width="3"/>
+                    </g>
+                    <text x="92" y="238" text-anchor="middle" fill="#15803d" font-family="Prompt" font-weight="bold" font-size="10.5">คลอโรพลาสต์</text>
+                </g>
+
+                <!-- 7. ไมโทคอนเดรีย -->
+                <g class="crisis-target float-organelle" onclick="answerCrisis('mitochondria')">
+                    <g transform="translate(274, 216) rotate(-20)">
+                        <ellipse cx="0" cy="0" rx="24" ry="12" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+                        <path d="M-15,0 Q-10,-6 -5,0 T5,0 T15,0" fill="none" stroke="#fff7ed" stroke-width="2.2"/>
+                    </g>
+                    <text x="272" y="242" text-anchor="middle" fill="#9a3412" font-family="Prompt" font-weight="bold" font-size="10.5">ไมโทคอนเดรีย</text>
+                </g>
+
+                <text onclick="answerCrisis('cell_wall')" class="crisis-target" x="180" y="14" text-anchor="middle" fill="#15803d" font-family="Prompt" font-weight="bold" font-size="11">ผนังเซลล์</text>
+                <text onclick="answerCrisis('cell_membrane')" class="crisis-target" x="180" y="52" text-anchor="middle" fill="#b45309" font-family="Prompt" font-weight="bold" font-size="10.5">เยื่อหุ้มเซลล์</text>
+            `;
+
+            // ปุ่มทางเลือก 7 โครงสร้างด้านขวา
+            const list = [
+                { id: 'cell_wall', icon: '🧱', label: 'ผนังเซลล์' },
+                { id: 'cell_membrane', icon: '🛡️', label: 'เยื่อหุ้มเซลล์' },
+                { id: 'cytoplasm', icon: '💧', label: 'ไซโทพลาซึม' },
+                { id: 'nucleus', icon: '🟣', label: 'นิวเคลียส' },
+                { id: 'vacuole', icon: '🫧', label: 'แวคิวโอล' },
+                { id: 'mitochondria', icon: '⚡', label: 'ไมโทคอนเดรีย' },
+                { id: 'chloroplast', icon: '🍃', label: 'คลอโรพลาสต์' }
+            ];
+            const btnGrid = document.getElementById('crisisButtonsGrid');
+            btnGrid.innerHTML = '';
+            list.forEach(item => {
+                const btn = document.createElement('button');
+                btn.onclick = () => answerCrisis(item.id);
+                btn.className = 'btn-tactile w-full text-left px-3.5 py-2.5 rounded-xl border-2 border-slate-200 hover:border-emerald-400 bg-slate-50 hover:bg-emerald-50 font-prompt font-bold text-xs sm:text-sm text-slate-800 flex items-center justify-between';
+                btn.innerHTML = `<span><span class="mr-2 text-base">${item.icon}</span>${item.label}</span><span class="text-xs text-slate-400">ส่งปฏิบัติการ →</span>`;
+                btnGrid.appendChild(btn);
+            });
+        }
+
+        function updateCellHpUI() {
+            const bar = document.getElementById('cellHpBar');
+            bar.style.width = `${cellHp}%`;
+            if (cellHp > 50) bar.className = 'h-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-300';
+            else if (cellHp > 20) bar.className = 'h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300';
+            else bar.className = 'h-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-300';
+            document.getElementById('cellHpText').textContent = `${cellHp}%`;
+        }
+
+        function answerCrisis(chosenId) {
+            const sc = CRISIS_SCENARIOS[crisisIdx];
+            const fb = document.getElementById('crisisFeedback');
+
+            if (chosenId === sc.target) {
+                playSuccessSound();
+                completedTasks.add(`c2_${sc.id}`);
+                saveProgress();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs bg-emerald-50 border-emerald-300 text-emerald-900';
+                fb.innerHTML = `<span class="text-lg">✅</span><span>${sc.successMsg}</span>`;
+                fb.classList.remove('hidden');
+
+                setTimeout(() => {
+                    if (crisisIdx < CRISIS_SCENARIOS.length - 1) {
+                        crisisIdx++;
+                        renderCrisisStage();
+                    } else {
+                        switchStage(3);
+                    }
+                }, 1150);
+            } else {
+                playErrorSound();
+                recordMistake(sc.target);
+                cellHp = Math.max(0, cellHp - 20);
+                updateCellHpUI();
+
+                const wrongOrg = ORGANELLES[chosenId] || { name: 'แวคิวโอล', shortRole: 'กักเก็บน้ำและสารอาหาร' };
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs bg-rose-50 border-rose-300 text-rose-900';
+                if (cellHp === 0) {
+                    fb.innerHTML = `<span class="text-lg">⚠️</span><span>HP เซลล์หมดแล้ว! ฟื้นฟูพลังชีวิตเป็น 100% ให้ลองวิเคราะห์ใหม่: "${wrongOrg.name}" ทำหน้าที่${wrongOrg.shortRole}</span>`;
+                    cellHp = 100;
+                    setTimeout(updateCellHpUI, 600);
+                } else {
+                    fb.innerHTML = `<span class="text-lg">❌</span><span>ยังไม่ตรงหน้าที่! "${wrongOrg.name}" ทำหน้าที่${wrongOrg.shortRole} (HP -20%) ลองเลือกใหม่นะ!</span>`;
+                }
+                fb.classList.remove('hidden');
+            }
+        }
+
+        // =====================================================================
+        // 6. ด่านที่ 3 : เครื่องสแกนเซลล์ปริศนา (VENN & MYSTERY CELL)
+        // =====================================================================
+        function renderStage3() {
+            const item = STAGE3_ITEMS[s3Idx];
+            document.getElementById('s3ProgressBadge').textContent = `ข้อ ${s3Idx + 1} / ${STAGE3_ITEMS.length}`;
+            document.getElementById('s3Feedback').classList.add('hidden');
+
+            if (item.mode === 'venn') {
+                document.getElementById('s3ModeBadge').textContent = 'แบบ A : แยกหมวดหมู่โครงสร้าง';
+                document.getElementById('s3Title').textContent = 'คัดแยก 7 โครงสร้างลงหมวดหมู่ให้ถูกต้อง';
+                document.getElementById('s3VennSection').classList.remove('hidden');
+                document.getElementById('s3MysterySection').classList.add('hidden');
+
+                document.getElementById('vennCardIcon').textContent = item.icon;
+                document.getElementById('vennCardName').textContent = item.name;
+                document.getElementById('vennCardHint').textContent = item.hint;
+            } else {
+                document.getElementById('s3ModeBadge').textContent = 'แบบ B : เครื่องสแกนเซลล์ปริศนา';
+                document.getElementById('s3Title').textContent = 'วิเคราะห์เบาะแสเพื่อฟันธงชนิดของเซลล์';
+                document.getElementById('s3VennSection').classList.add('hidden');
+                document.getElementById('s3MysterySection').classList.remove('hidden');
+
+                document.getElementById('mysterySampleTag').textContent = `ตัวอย่าง #${item.sampleNo}`;
+                const list = document.getElementById('mysteryCluesList');
+                list.innerHTML = item.clues.map(c => `
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-100">
+                        ${c}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function answerVenn(choice) {
+            const item = STAGE3_ITEMS[s3Idx];
+            const fb = document.getElementById('s3Feedback');
+
+            if (choice === item.ans) {
+                playSuccessSound();
+                completedTasks.add(item.id);
+                saveProgress();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs bg-emerald-50 border-emerald-300 text-emerald-900';
+                fb.innerHTML = `<span class="text-lg">✅</span><span>ถูกต้อง! ${item.reason}</span>`;
+                fb.classList.remove('hidden');
+
+                setTimeout(nextStage3Item, 1000);
+            } else {
+                playErrorSound();
+                recordMistake(item.orgKey);
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs bg-rose-50 border-rose-300 text-rose-900';
+                fb.innerHTML = `<span class="text-lg">❌</span><span>ยังไม่ใช่หมวดนี้! ลองนึกถึงภาพตอนประกอบเซลล์พืชกับเซลล์สัตว์ในด่านที่ 1 ดูอีกครั้งนะ</span>`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function answerMystery(choice) {
+            const item = STAGE3_ITEMS[s3Idx];
+            const fb = document.getElementById('s3Feedback');
+
+            if (choice === item.ans) {
+                playSuccessSound();
+                completedTasks.add(item.id);
+                saveProgress();
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs bg-emerald-50 border-emerald-300 text-emerald-900';
+                fb.innerHTML = `<span class="text-lg">🎯</span><span>ฟันธงแม่นยำ! ${item.reason}</span>`;
+                fb.classList.remove('hidden');
+
+                setTimeout(nextStage3Item, 1250);
+            } else {
+                playErrorSound();
+                recordMistake('cell_wall');
+
+                fb.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-start gap-2 border shadow-xs bg-rose-50 border-rose-300 text-rose-900';
+                fb.innerHTML = `<span class="text-lg">❌</span><span>ยังไม่ถูกนะ! ลองเช็กเบาะแสเรื่อง "ผนังเซลล์" "รูปร่าง" และ "ขนาดแวคิวโอล" อีกครั้งแล้วเลือกใหม่!</span>`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function nextStage3Item() {
+            if (s3Idx < STAGE3_ITEMS.length - 1) {
+                s3Idx++;
+                renderStage3();
+            } else {
+                openSummaryModal();
+            }
+        }
+
+        // =====================================================================
+        // 7. สรุปผลท้ายเกม & รายชื่อออร์แกเนลล์ที่ตอบผิดบ่อย
+        // =====================================================================
+        function openSummaryModal() {
+            const list = document.getElementById('summaryMistakesList');
+            const nameMap = {
+                cell_wall: 'ผนังเซลล์ — พบเฉพาะเซลล์พืช (ชั้นนอกสุด ช่วยคงรูปและป้องกันเซลล์แตก)',
+                cell_membrane: 'เยื่อหุ้มเซลล์ — พบทั้งพืช (ชั้นใน) และสัตว์ (ชั้นนอกสุด) ทำหน้าที่คัดกรองสาร',
+                cytoplasm: 'ไซโทพลาซึม — ของเหลวทั่วเซลล์ที่ออร์แกเนลล์ลอยอยู่ (ไม่ใช่ถุงเก็บน้ำ)',
+                nucleus: 'นิวเคลียส — ศูนย์ควบคุมการทำงานของเซลล์และเก็บสารพันธุกรรม',
+                vacuole: 'แวคิวโอล — ถุงเก็บน้ำ/สารอาหาร (ขนาดใหญ่ในพืช / ขนาดเล็กในสัตว์)',
+                mitochondria: 'ไมโทคอนเดรีย — แหล่งสร้างพลังงาน พบทั้งในเซลล์พืชและเซลล์สัตว์',
+                chloroplast: 'คลอโรพลาสต์ — พบเฉพาะเซลล์พืช ใช้สังเคราะห์ด้วยแสงสร้างอาหาร'
+            };
+
+            const entries = Object.entries(mistakeByOrganelle)
+                .filter(([, count]) => count > 0)
+                .sort((a, b) => b[1] - a[1]);
+
+            if (entries.length === 0) {
+                list.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-emerald-900 font-semibold">🌟 ยอดเยี่ยมมาก! รอบนี้ยังไม่มีออร์แกเนลล์ที่ตอบผิดเลย เข้าใจเรื่องเซลล์พืชและเซลล์สัตว์แม่นยำมาก!</div>`;
+            } else {
+                list.innerHTML = entries.map(([key, count]) => `
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 flex items-start justify-between gap-2">
+                        <span class="text-slate-800 leading-relaxed">• <strong>${nameMap[key] || key}</strong></span>
+                        <span class="flex-shrink-0 bg-rose-200 text-rose-900 font-prompt font-bold text-[10px] px-2 py-0.5 rounded-full">ผิด ${count} ครั้ง</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('summaryModal').classList.remove('hidden');
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summaryModal').classList.add('hidden');
+        }
+
+        function resetAllGame() {
+            completedTasks.clear();
+            mistakeByOrganelle = {};
+            crisisIdx = 0;
+            cellHp = 100;
+            s3Idx = 0;
+            saveProgress();
+            closeSummaryModal();
+            loadBuilderRound('plant');
+            switchStage(1);
+        }
+
+        // เริ่มต้นเกมเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        window.onload = function() {
+            try {
+                const rawProfile = localStorage.getItem('science_game_hub_student_profile');
+                if (rawProfile) {
+                    const p = JSON.parse(rawProfile);
+                    const tag = document.getElementById('playerTag');
+                    if (tag && p.name) {
+                        tag.textContent = `🧑‍🎓 ${p.name} (${p.grade} เลขที่ ${p.number})`;
+                    }
+                }
+            } catch (e) {}
+            loadProgress();
+            saveProgress();
+            loadBuilderRound('plant');
+            switchStage(1);
+        };
+    </script>
+</body>
+</html>
